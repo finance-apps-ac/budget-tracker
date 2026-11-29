@@ -705,7 +705,10 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     var init = { "2026": seed() }; localStorage.setItem(SKEY, JSON.stringify(init)); return init;
   }
   function years() { return Object.keys(store).sort(); }
-  function latestYear() { var y = years(); return y.length ? y[y.length - 1] : "2026"; }
+  // the year the app opens on: this calendar year if it has a budget (Anna Nov 29 2026: an added future year must not take over),
+  // else the latest year that is not in the future, else the newest one
+  function latestYear() { var y = years(), now = String(new Date().getFullYear()), past = y.filter(function (k) { return k <= now; });
+    return y.indexOf(now) >= 0 ? now : past.length ? past[past.length - 1] : y.length ? y[y.length - 1] : now; }
   function persist() { store[curYear] = budget; localStorage.setItem(SKEY, JSON.stringify(store)); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
