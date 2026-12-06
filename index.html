@@ -813,7 +813,32 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
 
   // On the current year, position the grid so the CURRENT month sits just right of the frozen
   // Category column — so opening the app lands on this month, like the calendar does.
+  // Income and Expenses share the same columns (Category, 12 months, Total, x). Give them the SAME widths,
+  // column by column (the wider of the two wins), so both grids line up exactly like each other (Anna Dec 6 2026).
+  function equalizeGrids() {
+    var tabs = ["incomeTable", "expenseTable"].map(function (id) { return document.getElementById(id); });
+    if (!tabs[0] || !tabs[1] || !tabs[0].offsetParent || !tabs[1].offsetParent) return;
+    var heads = tabs.map(function (t) { return t.querySelectorAll("thead th"); });
+    if (heads[0].length !== heads[1].length) return;
+    var cols = [heads[0], heads[1]], n = heads[0].length, i, k;
+    for (k = 0; k < 2; k++) for (i = 0; i < n; i++) { cols[k][i].style.paddingLeft = ""; cols[k][i].style.paddingRight = ""; }
+    // Widen the narrower column with extra LEFT padding on its header (Safari ignores width on these sticky
+    // cells, padding always counts); the numbers are right-aligned, so they stay lined up on the right.
+    // (the header may be narrower than its column's widest number, so measure and repeat until both match)
+    for (var pass = 0; pass < 6; pass++) {
+      var moved = false;
+      for (i = 0; i < n; i++) {
+        var a = cols[0][i].getBoundingClientRect().width, b = cols[1][i].getBoundingClientRect().width;
+        if (Math.abs(a - b) < 0.5) continue;
+        var c = a < b ? cols[0][i] : cols[1][i];
+        c.style.paddingLeft = (parseFloat(getComputedStyle(c).paddingLeft) + Math.abs(a - b)) + "px"; moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+
   function scrollGridsToCurrentMonth() {
+    equalizeGrids();
     var now = new Date();
     if (+curYear !== now.getFullYear()) return;        // only meaningful for the current year
     var m = now.getMonth();
@@ -823,7 +848,19 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       var catTh = wrap.querySelector("th.cat");
       if (!th) return;
       var catW = catTh ? catTh.getBoundingClientRect().width : 0;
-      wrap.scrollLeft += (th.getBoundingClientRect().left - wrap.getBoundingClientRect().left) - catW;
+      var lastTh = wrap.querySelector("thead th:last-child");
+      if (lastTh) lastTh.style.paddingRight = "";
+      function target() { return wrap.scrollLeft + (th.getBoundingClientRect().left - wrap.getBoundingClientRect().left) - catW; }
+      // Late in the year (Nov/Dec) the months to the right can be too few to fill the width, so the box
+      // stops scrolling early and part of the previous month pokes out next to the Category column.
+      // Add just enough blank room after the last column that the current month lands flush (Dec 6 2026).
+      // Table columns rebalance when one widens, so measure and top up a few times.
+      for (var k = 0; k < 4 && lastTh; k++) {
+        var max = wrap.scrollWidth - wrap.clientWidth, need = target() - max;
+        if (max <= 0 || need <= 0.5) break;
+        lastTh.style.paddingRight = ((parseFloat(lastTh.style.paddingRight) || 20) + Math.ceil(need)) + "px";
+      }
+      wrap.scrollLeft = target();
     });
   }
 
