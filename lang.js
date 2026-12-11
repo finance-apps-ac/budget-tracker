@@ -1666,3 +1666,12 @@ Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {"Saved this year
 Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {"Saved this year": "Épargné cette année", "Net this year": "Solde de cette année", "Saved in {0}": "Épargné en {0}", "Net in {0}": "Solde en {0}", "avg {0} a month": "moy. {0} par mois", "{0} of {1} months positive": "{0} mois positifs sur {1}", "avg": "moy.", "{0} at a glance": "{0} en un coup d'œil", "Darker = more saved. Red = spent more than you earned.": "Plus foncé = plus épargné. Rouge = plus dépensé que gagné."});
 Object.assign(window.I18N_DICT.ja = window.I18N_DICT.ja || {}, {"Saved this year": "今年の貯蓄", "Net this year": "今年の収支", "Saved in {0}": "{0}年の貯蓄", "Net in {0}": "{0}年の収支", "avg {0} a month": "月平均 {0}", "{0} of {1} months positive": "{1}か月中{0}か月がプラス", "avg": "平均", "{0} at a glance": "{0}年のひと目まとめ", "Darker = more saved. Red = spent more than you earned.": "濃いほど多く貯蓄。赤は収入より支出が多い月。"});
 Object.assign(window.I18N_DICT.ko = window.I18N_DICT.ko || {}, {"Saved this year": "올해 저축액", "Net this year": "올해 순수익", "Saved in {0}": "{0}년 저축액", "Net in {0}": "{0}년 순수익", "avg {0} a month": "월평균 {0}", "{0} of {1} months positive": "{1}개월 중 {0}개월 흑자", "avg": "평균", "{0} at a glance": "{0}년 한눈에 보기", "Darker = more saved. Red = spent more than you earned.": "진할수록 더 많이 저축. 빨간색 = 번 것보다 더 쓴 달."});
+
+/* Dec 11 2026 calendar totals capsule */
+Object.assign(window.I18N_DICT.pt = window.I18N_DICT.pt || {}, {"In": "Entrou", "Out": "Saiu", "Saved": "Guardado", "Net": "Saldo"});
+Object.assign(window.I18N_DICT.ru = window.I18N_DICT.ru || {}, {"In": "Доход", "Out": "Расход", "Saved": "Сэкономлено", "Net": "Итог"});
+Object.assign(window.I18N_DICT.es = window.I18N_DICT.es || {}, {"In": "Entró", "Out": "Salió", "Saved": "Ahorrado", "Net": "Neto"});
+Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {"In": "Ein", "Out": "Aus", "Saved": "Gespart", "Net": "Netto"});
+Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {"In": "Entrées", "Out": "Sorties", "Saved": "Épargné", "Net": "Solde"});
+Object.assign(window.I18N_DICT.ja = window.I18N_DICT.ja || {}, {"In": "収入", "Out": "支出", "Saved": "貯蓄", "Net": "収支"});
+Object.assign(window.I18N_DICT.ko = window.I18N_DICT.ko || {}, {"In": "수입", "Out": "지출", "Saved": "저축", "Net": "순수익"});

@@ -444,6 +444,48 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     .cal-dot { width: 5px; height: 5px; }
   }
 
+  /* Dec 11 2026 calendar redesign (Anna): days tinted by Work / Off status, soft mint + lilac chips beside the
+     date (stacked on phones), and ONE totals capsule instead of five boxes. */
+  :root { --chip-work: #7FDCCB; --chip-off: #A48BE3; }
+  :root[data-theme="light"] { --chip-work: #2F7F6E; --chip-off: #7A5EA3; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) { --chip-work: #2F7F6E; --chip-off: #7A5EA3; } }
+  .cal-cell.st-work { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .cal-cell.st-off { background: color-mix(in srgb, var(--violet) 9%, var(--surface)); border-color: color-mix(in srgb, var(--violet) 14%, transparent); }
+  .cal-cell.st-work:hover, .cal-cell.st-off:hover { border-color: var(--accent); }
+  .cal-grid .cal-cell.today { border-color: var(--accent); }
+  .cal-cell .top { flex-direction: row; align-items: center; gap: 6px; margin-bottom: auto; }
+  .cal-chip.work { background: color-mix(in srgb, var(--chip-work) 13%, transparent); color: var(--chip-work); border: 1px solid transparent; }
+  .cal-chip.off { background: color-mix(in srgb, var(--chip-off) 17%, transparent); color: var(--chip-off); border: 1px solid transparent; }
+  :root .cal-grid .cal-cell.st-work .top .d { color: var(--ink); }
+  :root .cal-grid .cal-cell.st-off .top .d { color: var(--chip-off); }
+  .cal-cap { display: flex; width: fit-content; max-width: 100%; margin: 16px auto 0; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .cal-cap > div { display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 10px 18px; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+  .cal-cap > div + div { border-left: 1px solid var(--border); }
+  .cal-cap b { font-family: var(--font-mono); font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cal-cap .work b { color: var(--chip-work); } .cal-cap .off b { color: var(--chip-off); }
+  .cal-cap .inc b { color: var(--gain); } .cal-cap .exp b { color: var(--loss); }
+  .cal-cap .sav { background: color-mix(in srgb, var(--gain-fill, var(--gain)) 16%, transparent); }
+  .cal-cap .sav b { color: var(--gain-num, var(--gain)); }
+  .cal-cap .sav.neg { background: color-mix(in srgb, var(--loss) 12%, transparent); }
+  .cal-cap .sav.neg b { color: var(--loss); }
+  @media (max-width: 760px) {
+    .cal-cap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; border-radius: 16px; }
+    .cal-cap > div { grid-column: span 2; padding: 9px 6px; font-size: 12px; }
+    .cal-cap > div:nth-child(-n+2) { grid-column: span 3; }
+    .cal-cap > div:nth-child(3) { border-left: 0; }
+    .cal-cap > div:nth-child(n+3) { border-top: 1px solid var(--border); }
+    .cal-cap b { font-size: 13.5px; }
+  }
+  @media (max-width: 560px) {
+    .cal-cell .top { flex-direction: column; align-items: flex-start; gap: 2px; }
+  }
+  @media (max-width: 400px) {
+    .cal-cap > div:nth-child(n+3) { flex-direction: column; align-items: center; gap: 0; }
+  }
+  @media (max-width: 340px) {
+    .cal-chip { font-size: 6.5px; padding: 1px 2px; letter-spacing: 0; }
+  }
+
   /* Day detail modal */
   .cal-modal { position: fixed; inset: 0; background: rgba(4,8,18,.62); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
   .cal-modal.open { display: flex; }
@@ -596,12 +638,12 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     <div class="cal-dow" id="calDow"></div>
     <div class="cal-grid" id="calGrid"></div>
     <div class="cal-monthly" id="calMonthly" hidden></div>
-    <div class="cal-summary">
-      <div class="cal-stat off"><div class="lbl">Days off</div><div class="val" id="calOff">0</div></div>
-      <div class="cal-stat work"><div class="lbl">Work days</div><div class="val" id="calWork">0</div></div>
-      <div class="cal-stat inc"><div class="lbl">Net income</div><div class="val" id="calInc">$0</div></div>
-      <div class="cal-stat exp"><div class="lbl">Net expenses</div><div class="val" id="calExp">$0</div></div>
-      <div class="cal-stat sav"><div class="lbl">Net savings</div><div class="val" id="calSav">$0</div></div>
+    <div class="cal-cap" id="calCap">
+      <div class="work"><b id="calWork">0</b><span>Work days</span></div>
+      <div class="off"><b id="calOff">0</b><span>Days off</span></div>
+      <div class="inc"><span>In</span><b id="calInc">$0</b></div>
+      <div class="exp"><span>Out</span><b id="calExp">$0</b></div>
+      <div class="sav" id="calSavBox"><span id="calSavLbl">Saved</span><b id="calSav">$0</b></div>
     </div>
     <section class="cal-year" id="calYear" aria-label="Year at a glance"></section>
     <p class="hint">Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.</p>
@@ -1310,6 +1352,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       var explicit = calData.work[k];
       // Weekends default to "off"; an explicit status the user set for the day always wins.
       var st = (explicit && explicit.status) ? explicit.status : ((dowi === 0 || dowi === 6) ? "off" : null);
+      if (st) cell.className += " st-" + (st === "work" ? "work" : "off");
       var chip = st ? ('<span class="cal-chip ' + (st === "work" ? "work" : "off") + '">' + (st === "work" ? "Work" : "Off") + '</span>') : "";
       var list = calDayEntries(k);
       var inc = 0, exp = 0, hasBill = false, hasExpense = false;
@@ -1330,10 +1373,15 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       cell.addEventListener("click", function () { openCalDay(this.getAttribute("data-k")); });
       grid.appendChild(cell);
     }
-    // The month summary reflects what is on the calendar's days (the single source of every amount).
-    document.getElementById("calInc").textContent = money(mInc);
-    document.getElementById("calExp").textContent = money(mExp);
-    document.getElementById("calSav").textContent = (mInc - mExp < 0 ? "−" : "") + money(Math.abs(mInc - mExp));
+    // Month totals (Anna Dec 11 2026): In / Out / Saved use the same monthly numbers as the Budget tab and the
+    // year tiles below, so the month's Saved always equals its tile. Falls back to the day entries for a year
+    // with no budget yet. Work / off counts come from the days.
+    var io = monthIO(calView.y, calView.m), tIn = io ? io.inc : mInc, tOut = io ? io.exp : mExp, tNet = tIn - tOut;
+    document.getElementById("calInc").textContent = money(tIn);
+    document.getElementById("calExp").textContent = money(tOut);
+    document.getElementById("calSav").textContent = (tNet > 0.004 ? "+" : tNet < -0.004 ? "−" : "") + money(Math.abs(tNet));
+    document.getElementById("calSavBox").classList.toggle("neg", tNet < -0.004);
+    document.getElementById("calSavLbl").textContent = tNet < -0.004 ? "Net" : "Saved";
     document.getElementById("calWork").textContent = wDays;
     document.getElementById("calOff").textContent = oDays;
     renderCalYear();
@@ -1341,6 +1389,14 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
 
   // Year at a glance under the month totals (Anna Dec 10 2026): one tile per month, the same monthly net
   // as the Budget tab's chart. Darker = more saved, red = spent more than earned. Tap a tile to open that month.
+  // One month's Budget-tab income and expense totals (grid with calendar entries merged), or null when that
+  // year has no budget. Same source as yearNets so the capsule and the tile always agree.
+  function monthIO(y, m) {
+    if (!store[String(y)]) return null;
+    var keepY = curYear, keepB = budget;
+    try { curYear = String(y); budget = store[curYear]; return { inc: colTotal(incomeRows(), m), exp: colTotal(expenseRows(), m) }; }
+    finally { curYear = keepY; budget = keepB; }
+  }
   function yearNets(y) {
     var keepY = curYear, keepB = budget, out = [];
     if (!store[String(y)]) { for (var e = 0; e < 12; e++) out.push(null); return out; }
