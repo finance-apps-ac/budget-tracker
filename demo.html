@@ -171,6 +171,66 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .c-xaxis span { position: absolute; transform: translateX(-50%); white-space: nowrap; font: 12px/1 var(--font-mono); color: var(--ink-faint); }
   .grid-line { stroke: var(--border); stroke-width: 1; }
   .axis-text { fill: var(--ink-faint); font-size: 10px; font-family: var(--font-mono); }
+  /* Monthly net, polished (Anna Dec 10 2026): year total + average + tap a month */
+  .net-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 4px 0 6px; }
+  .net-hero .k { width: 100%; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-faint); }
+  .net-hero .v { font: 600 26px/1.15 var(--font-mono); letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
+  .net-hero .v.pos { color: var(--gain-num); } .net-hero .v.neg { color: var(--loss); }
+  .net-hero .s { font-size: 13px; color: var(--ink-soft); }
+  #netChart .bar.dim { opacity: .5; }
+  #netChart .bar-hit { fill: transparent; cursor: pointer; }
+  .avg-line { stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 6 5; }
+  .c-avg { position: absolute; right: 2px; transform: translateY(-120%); font: 700 10px/1 var(--font-mono); color: var(--amber); pointer-events: none; white-space: nowrap; }
+  .net-tiprow { position: relative; height: 28px; }
+  .c-tip { position: absolute; top: 2px; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; padding: 4px 9px; font: 700 11px/1.2 var(--font-mono); white-space: nowrap; pointer-events: none; color: var(--ink); }
+  .c-tip.l { transform: translateX(-18%); } .c-tip.r { transform: translateX(-82%); }
+  .c-tip .pos { color: var(--gain-num); } .c-tip .neg { color: var(--loss); }
+  .c-xaxis span.sel { color: var(--ink); font-weight: 700; }
+  /* Calendar: the year at a glance, one tile per month (Anna Dec 10 2026) */
+  .cal-year { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 16px; box-shadow: var(--shadow); }
+  .cal-year h3 { font-size: 13px; font-weight: 700; margin: 0; letter-spacing: .8px; text-transform: uppercase; color: var(--ink); }
+  .cal-year .cy-sub { font-size: 12px; color: var(--ink-soft); margin: 3px 0 12px; }
+  .cy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 900px) { .cy-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .cy-tile { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px 10px; background: var(--bg); cursor: pointer; text-align: left; font: inherit; color: inherit; min-width: 0; }
+  .cy-tile::before { content: ""; position: absolute; inset: 0; background: var(--gain-fill); opacity: var(--a, 0); pointer-events: none; }
+  .cy-tile.neg::before { background: var(--loss); }
+  .cy-tile.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .cy-tile .m, .cy-tile .n { position: relative; display: block; }
+  .cy-tile .m { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-soft); }
+  .cy-tile .n { font: 700 14px/1.2 var(--font-mono); margin-top: 7px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gain-num); }
+  .cy-tile.neg .n { color: var(--loss); }
+  .cy-tile.none .n { color: var(--ink-faint); }
+  .cy-tile.strong .m, .cy-tile.strong .n { color: #06121A; }
+  @media (max-width: 480px) { .cy-tile { padding: 8px 8px 9px; } .cy-tile .n { font-size: 12.5px; } }
+  @media (max-width: 360px) { .cy-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* Light mode accents for the new chart + tiles: honey, lavender, sage, brick (Anna Dec 10 2026) */
+  :root[data-theme="light"] .cy-tile { background: var(--surface); }
+  :root[data-theme="light"] .cy-tile::before { opacity: calc(var(--a, 0) * .4); }
+  :root[data-theme="light"] .cy-tile .m { color: var(--ink-soft); }
+  :root[data-theme="light"] .cy-tile.strong .m, :root[data-theme="light"] .cy-tile.strong .n { color: #2C6633; }
+  :root[data-theme="light"] .cy-tile.neg.strong .m, :root[data-theme="light"] .cy-tile.neg.strong .n { color: #A1361F; }
+  :root[data-theme="light"] .cy-tile.none { background: color-mix(in srgb, var(--violet) 12%, var(--surface)); border-color: color-mix(in srgb, var(--violet) 22%, transparent); }
+  :root[data-theme="light"] .cy-tile.none .m, :root[data-theme="light"] .cy-tile.none .n { color: var(--violet); }
+  :root[data-theme="light"] .cy-tile.sel { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+  :root[data-theme="light"] .avg-line { stroke: var(--violet); }
+  :root[data-theme="light"] .c-avg { color: var(--violet); }
+  :root[data-theme="light"] .c-tip { background: color-mix(in srgb, var(--amber) 13%, var(--surface)); border-color: color-mix(in srgb, var(--amber) 38%, transparent); }
+  :root[data-theme="light"] .c-tip span:first-child, :root[data-theme="light"] .c-xaxis span.sel { color: var(--amber); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .cy-tile { background: var(--surface); }
+    :root:not([data-theme]) .cy-tile::before { opacity: calc(var(--a, 0) * .4); }
+    :root:not([data-theme]) .cy-tile .m { color: var(--ink-soft); }
+    :root:not([data-theme]) .cy-tile.strong .m, :root:not([data-theme]) .cy-tile.strong .n { color: #2C6633; }
+    :root:not([data-theme]) .cy-tile.neg.strong .m, :root:not([data-theme]) .cy-tile.neg.strong .n { color: #A1361F; }
+    :root:not([data-theme]) .cy-tile.none { background: color-mix(in srgb, var(--violet) 12%, var(--surface)); border-color: color-mix(in srgb, var(--violet) 22%, transparent); }
+    :root:not([data-theme]) .cy-tile.none .m, :root:not([data-theme]) .cy-tile.none .n { color: var(--violet); }
+    :root:not([data-theme]) .cy-tile.sel { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+    :root:not([data-theme]) .avg-line { stroke: var(--violet); }
+    :root:not([data-theme]) .c-avg { color: var(--violet); }
+    :root:not([data-theme]) .c-tip { background: color-mix(in srgb, var(--amber) 13%, var(--surface)); border-color: color-mix(in srgb, var(--amber) 38%, transparent); }
+    :root:not([data-theme]) .c-tip span:first-child, :root:not([data-theme]) .c-xaxis span.sel { color: var(--amber); }
+  }
   .zero-line { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; }
   .bar.gain { fill: var(--gain-fill, var(--gain)); } .bar.loss { fill: var(--loss); }   /* Monthly net bars: calm sea-glass, red stays (Anna Nov 21) */
   /* Income / expenses / savings trend chart (blue / purple / green). Thin lines that
@@ -471,6 +531,8 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
 
   <section class="card">
     <div class="card-head"><h2>Monthly net (income − expenses)</h2><span class="card-sub" id="netYear"></span></div>
+    <div class="net-hero" id="netHero"></div>
+    <div class="net-tiprow" id="netTip"></div>
     <div class="chart" id="netChart"></div>
   </section>
 
@@ -541,6 +603,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       <div class="cal-stat exp"><div class="lbl">Net expenses</div><div class="val" id="calExp">$0</div></div>
       <div class="cal-stat sav"><div class="lbl">Net savings</div><div class="val" id="calSav">$0</div></div>
     </div>
+    <section class="cal-year" id="calYear" aria-label="Year at a glance"></section>
     <p class="hint">Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.</p>
   </div><!-- /view-calendar -->
 
@@ -765,32 +828,67 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   // numbers and months stay a constant size instead of scaling with a full-width chart.
   function axisHTML(W, H, padL, yTicks, xTicks) {
     var yg = yTicks.map(function (t) { return '<span style="top:' + (t.y / H * 100).toFixed(2) + '%">' + t.text + '</span>'; }).join("");
-    var xg = (xTicks || []).map(function (t) { return '<span style="left:' + (t.x / W * 100).toFixed(2) + '%">' + t.text + '</span>'; }).join("");
+    var xg = (xTicks || []).map(function (t) { return '<span' + (t.sel ? ' class="sel"' : '') + ' style="left:' + (t.x / W * 100).toFixed(2) + '%">' + t.text + '</span>'; }).join("");
     return '<div class="c-yaxis" style="width:' + (padL / W * 100).toFixed(2) + '%">' + yg + '</div>' +
            (xTicks ? '<div class="c-xaxis">' + xg + '</div>' : '');
   }
 
+  // Monthly net (Anna Dec 10 2026): year total + average line on top, tap a month to read its exact value.
+  var netSel = null, netSelYear = null;
+  function compactMoney(v) { var a = Math.abs(v); return (v < 0 ? "−" : "") + (a >= 1000 ? axisMoney(a) : money(Math.round(a))); }
   function renderChart() {
     var host = document.getElementById("netChart");
     var incRows = incomeRows(), expRows = expenseRows();
-    var vals = [];
-    for (var m = 0; m < 12; m++) vals.push(colTotal(incRows, m) - colTotal(expRows, m));
-    var W = 720, H = 220, padL = 58, padR = 12, padT = 12, padB = 30;
+    var vals = [], act = [];
+    for (var m = 0; m < 12; m++) { var im = colTotal(incRows, m), em = colTotal(expRows, m); vals.push(im - em); act.push(!!(im || em)); }
+    var months = act.filter(Boolean).length, total = vals.reduce(function (a, b) { return a + b; }, 0);
+    var avg = months ? total / months : 0, plus = vals.filter(function (v, i) { return act[i] && v > 0; }).length;
+    var thisYear = String(curYear) === String(new Date().getFullYear());
+    if (netSelYear !== String(curYear)) {   // a new year: start on this month (this year) or the last month with data
+      netSelYear = String(curYear); netSel = null;
+      if (thisYear) netSel = new Date().getMonth(); else for (var lm = 11; lm >= 0; lm--) if (act[lm]) { netSel = lm; break; }
+    }
+    var hero = document.getElementById("netHero");
+    if (hero) {
+      var lbl = thisYear ? (total >= 0 ? "Saved this year" : "Net this year") : ((total >= 0 ? "Saved in " : "Net in ") + curYear);
+      hero.innerHTML = '<div class="k">' + lbl + '</div><div class="v ' + (total >= 0 ? "pos" : "neg") + '">' + signed(total) + '</div>' +
+        (months ? '<div class="s"><span>avg ' + (avg < 0 ? "−" : "") + money(Math.abs(Math.round(avg))) + ' a month</span> · <span>' + plus + ' of ' + months + ' months positive</span></div>' : '');
+    }
+    var W = 720, H = 226, padL = 58, padR = 12, padT = 16, padB = 30;
     var min = Math.min(0, Math.min.apply(null, vals)), max = Math.max(0, Math.max.apply(null, vals));
-    if (min === max) max = min + 1;
+    if (min === max) max = min + 1000;   // empty year: a calm $0–$1,000 scale, not repeated $0/$1 labels
+    // round grid steps ($500, $1k, $2.5k…); a small dip below $0 gets breathing room, not a whole labelled step
+    var raw = (max - min) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw))), nstep = [1, 2, 2.5, 5, 10].map(function (f) { return f * mag; }).filter(function (v) { return v >= raw; })[0];
+    var rawMin = min; max = Math.ceil(max / nstep) * nstep;
+    min = rawMin >= 0 ? 0 : (-rawMin < nstep ? rawMin - nstep * 0.12 : Math.floor(rawMin / nstep) * nstep);
     var y = function (v) { return padT + (1 - (v - min) / (max - min)) * (H - padT - padB); };
     var bw = (W - padL - padR) / 12, zeroY = y(0);
-    var xTicks = [];
+    var xTicks = [], hitsSvg = "";
     var bars = vals.map(function (v, i) {
       var bx = padL + i * bw + bw * 0.18, w = bw * 0.64;
       var top = v >= 0 ? y(v) : zeroY, h = Math.abs(y(v) - zeroY);
-      xTicks.push({ x: bx + w / 2, text: MON[i] });
-      return '<rect class="bar ' + (v >= 0 ? "gain" : "loss") + '" x="' + bx.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="2"/>';
+      xTicks.push({ x: bx + w / 2, text: MON[i], sel: i === netSel });
+      hitsSvg += '<rect class="bar-hit" data-nm="' + i + '" x="' + (padL + i * bw).toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '"/>';
+      return '<rect class="bar ' + (v >= 0 ? "gain" : "loss") + (netSel != null && i !== netSel ? " dim" : "") + '" x="' + bx.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="3"/>';
     }).join("");
     var grid = "", yTicks = [];
-    for (var g = 0; g <= 3; g++) { var val = min + (max - min) * g / 3, gy = y(val); grid += '<line class="grid-line" x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '"/>'; yTicks.push({ y: gy, text: axisMoney(val) }); }
-    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly net savings">' + grid + '<line class="zero-line" x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '"/>' + bars + '</svg>' + axisHTML(W, H, padL, yTicks, xTicks);
+    for (var val = Math.ceil(min / nstep - 0.001) * nstep; val <= max + nstep * 0.001; val += nstep) { var gy = y(val); grid += '<line class="grid-line" x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '"/>'; yTicks.push({ y: gy, text: axisMoney(val) }); }
+    var avgSvg = "", over = "";
+    if (months && avg >= min && avg <= max && Math.abs(avg) > 0.5) {
+      var ay = y(avg);
+      avgSvg = '<line class="avg-line" x1="' + padL + '" y1="' + ay.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + ay.toFixed(1) + '"/>';
+      over += '<div class="c-avg" style="top:' + (ay / H * 100).toFixed(2) + '%"><span>avg</span> ' + compactMoney(avg) + '</div>';
+    }
+    var tipHtml = "";
+    if (netSel != null) {
+      var sv = vals[netSel], tx = padL + (netSel + 0.5) * bw, px = tx / W * 100;
+      tipHtml = '<div class="c-tip' + (px < 14 ? " l" : px > 86 ? " r" : "") + '" style="left:' + px.toFixed(2) + '%"><span>' + MON[netSel] + '</span> <span class="' + (sv >= 0 ? "pos" : "neg") + '">' + signed(sv) + '</span></div>';
+    }
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly net savings">' + grid + '<line class="zero-line" x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '"/>' + bars + avgSvg + hitsSvg + '</svg>' + axisHTML(W, H, padL, yTicks, xTicks) + over;
+    var tipRow = document.getElementById("netTip"); if (tipRow) tipRow.innerHTML = tipHtml;
+    if (!host.__tap) { host.__tap = true; host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".bar-hit"); if (!t) return; netSel = +t.getAttribute("data-nm"); renderChart(); }); }
   }
+
 
   // A "nice" gridline step (1/2/5 × 10ⁿ) so value labels land on round numbers.
   function niceStep(range, targetLines) {
@@ -1238,6 +1336,32 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     document.getElementById("calSav").textContent = (mInc - mExp < 0 ? "−" : "") + money(Math.abs(mInc - mExp));
     document.getElementById("calWork").textContent = wDays;
     document.getElementById("calOff").textContent = oDays;
+    renderCalYear();
+  }
+
+  // Year at a glance under the month totals (Anna Dec 10 2026): one tile per month, the same monthly net
+  // as the Budget tab's chart. Darker = more saved, red = spent more than earned. Tap a tile to open that month.
+  function yearNets(y) {
+    var keepY = curYear, keepB = budget, out = [];
+    if (!store[String(y)]) { for (var e = 0; e < 12; e++) out.push(null); return out; }
+    try {
+      curYear = String(y); budget = store[curYear];
+      var ir = incomeRows(), er = expenseRows();
+      for (var m = 0; m < 12; m++) { var im = colTotal(ir, m), em = colTotal(er, m); out.push((im || em) ? im - em : null); }
+    } finally { curYear = keepY; budget = keepB; }
+    return out;
+  }
+  function renderCalYear() {
+    var box = document.getElementById("calYear"); if (!box) return;
+    var nets = yearNets(calView.y), mx = 0;
+    nets.forEach(function (v) { if (v != null) mx = Math.max(mx, Math.abs(v)); });
+    box.innerHTML = '<h3>' + calView.y + ' at a glance</h3><p class="cy-sub">Darker = more saved. Red = spent more than you earned.</p><div class="cy-grid">' +
+      nets.map(function (v, i) {
+        var a = (v == null || !mx || Math.abs(v) < 0.5) ? 0 : (0.14 + 0.86 * Math.abs(v) / mx);
+        var cls = "cy-tile" + (v != null && v < 0 ? " neg" : "") + (v == null ? " none" : "") + (a > 0.55 ? " strong" : "") + (i === calView.m ? " sel" : "");
+        return '<button type="button" class="' + cls + '" data-cym="' + i + '" style="--a:' + a.toFixed(2) + '" aria-label="' + MONF[i] + '"><span class="m">' + MON[i] + '</span><span class="n">' + (v == null ? "—" : (v > 0 ? "+" : "") + compactMoney(v)) + '</span></button>';
+      }).join("") + '</div>';
+    if (!box.__tap) { box.__tap = true; box.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".cy-tile"); if (!t) return; calView.m = +t.getAttribute("data-cym"); renderCal(); try { document.getElementById("calGrid").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) {} }); }
   }
 
   function dayTitle(k) {
