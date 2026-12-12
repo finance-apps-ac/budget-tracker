@@ -489,64 +489,18 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     .cal-cap b { font-size: 10.5px; }
     .cal-cap.tight b { font-size: 9px; }
   }
-  /* LIGHT MODE ONLY: totals bar in the Budget / Calendar switch style ("Tab C"): plain white bar, one line per item, only Net / Saved in a floating red / green pill (Anna Dec 11 2026). Dark mode untouched. */
-  :root[data-theme="light"] .cal-cap { gap: 0; padding: 4px; border-radius: 11px; min-height: 62px; }   /* same height as the dark bar */
-  :root[data-theme="light"] .cal-cap > .work { border-radius: 8px 0 0 8px; } :root[data-theme="light"] .cal-cap > .off, :root[data-theme="light"] .cal-cap > .inc { border-radius: 0; } :root[data-theme="light"] .cal-cap > .exp { border-radius: 0 8px 8px 0; }
-  :root[data-theme="light"] .cal-cap > .sav { margin-left: 4px; }
-  :root[data-theme="light"] .cal-cap > div + div { border-left: 0; }
-  :root[data-theme="light"] .cal-cap > div { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: 0 7px; padding: 9px 8px; border-radius: 8px; background: transparent; }
-  :root[data-theme="light"] .cal-cap span { font-size: 12.5px; font-weight: 600; letter-spacing: .1px; text-transform: none; }
-  :root[data-theme="light"] .cal-cap b { margin-top: 0; font-size: 14.5px; }
-  :root[data-theme="light"] .cal-cap .work b, :root[data-theme="light"] .cal-cap .off b { order: -1; }
-  :root[data-theme="light"] .cal-cap .sav { background: color-mix(in srgb, var(--gain-fill) 18%, transparent); }
-  :root[data-theme="light"] .cal-cap .sav span { color: var(--gain-num); }
-  :root[data-theme="light"] .cal-cap .sav.neg { background: color-mix(in srgb, var(--loss) 15%, transparent); }
-  :root[data-theme="light"] .cal-cap .sav.neg span { color: var(--loss); }
-  :root[data-theme="light"] .cal-cap.tight b { font-size: 12.5px; }
-  @media (max-width: 760px) {
-    :root[data-theme="light"] .cal-cap { gap: 0; padding: 3px; border-radius: 10px; min-height: 50px; }
-    :root[data-theme="light"] .cal-cap > div { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; gap: 0; padding: 5px 6px 6px; border-radius: 7px; }
-    :root[data-theme="light"] .cal-cap span { font-size: 8px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
-    :root[data-theme="light"] .cal-cap b { font-size: 12px; margin-top: 3px; }
-    :root[data-theme="light"] .cal-cap .work b, :root[data-theme="light"] .cal-cap .off b { order: 1; }
-    :root[data-theme="light"] .cal-cap > .work { border-radius: 7px 0 0 7px; } :root[data-theme="light"] .cal-cap > .exp { border-radius: 0 7px 7px 0; } :root[data-theme="light"] .cal-cap > .sav { margin-left: 3px; }
-    :root[data-theme="light"] .cal-cap.tight b { font-size: 10px; }
-  }
-  @media (max-width: 360px) {
-    :root[data-theme="light"] .cal-cap { min-height: 53px; } :root[data-theme="light"] .cal-cap > div { padding: 4px 4px 5px 5px; }
-    :root[data-theme="light"] .cal-cap span { font-size: 7px; letter-spacing: .2px; }
-    :root[data-theme="light"] .cal-cap b { font-size: 10.5px; }
-    :root[data-theme="light"] .cal-cap.tight b { font-size: 8.5px; letter-spacing: -.3px; } :root[data-theme="light"] .cal-cap.tight > div { padding-left: 4px; padding-right: 3px; }
-  }
+  /* LIGHT MODE ONLY: Saved / Net tint floats as a red / green pill inside the bar, like the active Calendar tab (Anna Dec 11 2026). Dark mode untouched. */
+  :root[data-theme="light"] .cal-cap .sav { position: relative; background: transparent; }
+  :root[data-theme="light"] .cal-cap .sav::before { content: ""; position: absolute; inset: 4px; border-radius: 8px; background: color-mix(in srgb, var(--gain-fill) 18%, transparent); pointer-events: none; }
+  :root[data-theme="light"] .cal-cap .sav.neg::before { background: color-mix(in srgb, var(--loss) 15%, transparent); }
+  :root[data-theme="light"] .cal-cap .sav > * { position: relative; }
+  @media (max-width: 760px) { :root[data-theme="light"] .cal-cap .sav::before { inset: 3px; border-radius: 7px; } }
   @media (prefers-color-scheme: light) {
-    :root:not([data-theme]) .cal-cap { gap: 0; padding: 4px; border-radius: 11px; min-height: 62px; }   /* same height as the dark bar */
-    :root:not([data-theme]) .cal-cap > .work { border-radius: 8px 0 0 8px; } :root:not([data-theme]) .cal-cap > .off, :root:not([data-theme]) .cal-cap > .inc { border-radius: 0; } :root:not([data-theme]) .cal-cap > .exp { border-radius: 0 8px 8px 0; }
-    :root:not([data-theme]) .cal-cap > .sav { margin-left: 4px; }
-    :root:not([data-theme]) .cal-cap > div + div { border-left: 0; }
-    :root:not([data-theme]) .cal-cap > div { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: 0 7px; padding: 9px 8px; border-radius: 8px; background: transparent; }
-    :root:not([data-theme]) .cal-cap span { font-size: 12.5px; font-weight: 600; letter-spacing: .1px; text-transform: none; }
-    :root:not([data-theme]) .cal-cap b { margin-top: 0; font-size: 14.5px; }
-    :root:not([data-theme]) .cal-cap .work b, :root:not([data-theme]) .cal-cap .off b { order: -1; }
-    :root:not([data-theme]) .cal-cap .sav { background: color-mix(in srgb, var(--gain-fill) 18%, transparent); }
-    :root:not([data-theme]) .cal-cap .sav span { color: var(--gain-num); }
-    :root:not([data-theme]) .cal-cap .sav.neg { background: color-mix(in srgb, var(--loss) 15%, transparent); }
-    :root:not([data-theme]) .cal-cap .sav.neg span { color: var(--loss); }
-    :root:not([data-theme]) .cal-cap.tight b { font-size: 12.5px; }
-    @media (max-width: 760px) {
-      :root:not([data-theme]) .cal-cap { gap: 0; padding: 3px; border-radius: 10px; min-height: 50px; }
-      :root:not([data-theme]) .cal-cap > div { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; gap: 0; padding: 5px 6px 6px; border-radius: 7px; }
-      :root:not([data-theme]) .cal-cap span { font-size: 8px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
-      :root:not([data-theme]) .cal-cap b { font-size: 12px; margin-top: 3px; }
-      :root:not([data-theme]) .cal-cap .work b, :root:not([data-theme]) .cal-cap .off b { order: 1; }
-      :root:not([data-theme]) .cal-cap > .work { border-radius: 7px 0 0 7px; } :root:not([data-theme]) .cal-cap > .exp { border-radius: 0 7px 7px 0; } :root:not([data-theme]) .cal-cap > .sav { margin-left: 3px; }
-      :root:not([data-theme]) .cal-cap.tight b { font-size: 10px; }
-    }
-    @media (max-width: 360px) {
-      :root:not([data-theme]) .cal-cap { min-height: 53px; } :root:not([data-theme]) .cal-cap > div { padding: 4px 4px 5px 5px; }
-      :root:not([data-theme]) .cal-cap span { font-size: 7px; letter-spacing: .2px; }
-      :root:not([data-theme]) .cal-cap b { font-size: 10.5px; }
-      :root:not([data-theme]) .cal-cap.tight b { font-size: 8.5px; letter-spacing: -.3px; } :root:not([data-theme]) .cal-cap.tight > div { padding-left: 4px; padding-right: 3px; }
-    }
+    :root:not([data-theme]) .cal-cap .sav { position: relative; background: transparent; }
+    :root:not([data-theme]) .cal-cap .sav::before { content: ""; position: absolute; inset: 4px; border-radius: 8px; background: color-mix(in srgb, var(--gain-fill) 18%, transparent); pointer-events: none; }
+    :root:not([data-theme]) .cal-cap .sav.neg::before { background: color-mix(in srgb, var(--loss) 15%, transparent); }
+    :root:not([data-theme]) .cal-cap .sav > * { position: relative; }
+    @media (max-width: 760px) { :root:not([data-theme]) .cal-cap .sav::before { inset: 3px; border-radius: 7px; } }
   }
   @media (max-width: 560px) {
     .cal-cell .top { flex-direction: column; align-items: flex-start; gap: 2px; }
