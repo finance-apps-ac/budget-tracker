@@ -241,6 +241,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .cy-tile::before { content: ""; position: absolute; inset: 0; background: var(--gain-fill); opacity: var(--a, 0); pointer-events: none; }
   .cy-tile.neg::before { background: var(--loss); }
   .cy-tile.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .cy-tile.sel.neg { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }   /* this month: red month = amber outline, green month = cyan (Anna Dec 11 2026) */
   .cy-tile .m, .cy-tile .n { position: relative; display: block; }
   .cy-tile .m { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-soft); }
   .cy-tile .n { font: 700 14px/1.2 var(--font-mono); margin-top: 7px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gain-num); }
@@ -258,6 +259,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   :root[data-theme="light"] .cy-tile.none { background: color-mix(in srgb, var(--violet) 12%, var(--surface)); border-color: color-mix(in srgb, var(--violet) 22%, transparent); }
   :root[data-theme="light"] .cy-tile.none .m, :root[data-theme="light"] .cy-tile.none .n { color: var(--violet); }
   :root[data-theme="light"] .cy-tile.sel { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+  :root[data-theme="light"] .cy-tile.sel:not(.neg):not(.none) { border-color: #22A3B8; box-shadow: 0 0 0 1px #22A3B8 inset; }
   :root[data-theme="light"] .avg-line { stroke: var(--violet); }
   :root[data-theme="light"] .c-avg { color: var(--violet); }
   :root[data-theme="light"] .c-tip { background: color-mix(in srgb, var(--amber) 13%, var(--surface)); border-color: color-mix(in srgb, var(--amber) 38%, transparent); }
@@ -271,6 +273,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     :root:not([data-theme]) .cy-tile.none { background: color-mix(in srgb, var(--violet) 12%, var(--surface)); border-color: color-mix(in srgb, var(--violet) 22%, transparent); }
     :root:not([data-theme]) .cy-tile.none .m, :root:not([data-theme]) .cy-tile.none .n { color: var(--violet); }
     :root:not([data-theme]) .cy-tile.sel { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+    :root:not([data-theme]) .cy-tile.sel:not(.neg):not(.none) { border-color: #22A3B8; box-shadow: 0 0 0 1px #22A3B8 inset; }
     :root:not([data-theme]) .avg-line { stroke: var(--violet); }
     :root:not([data-theme]) .c-avg { color: var(--violet); }
     :root:not([data-theme]) .c-tip { background: color-mix(in srgb, var(--amber) 13%, var(--surface)); border-color: color-mix(in srgb, var(--amber) 38%, transparent); }
