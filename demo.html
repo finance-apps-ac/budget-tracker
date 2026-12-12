@@ -563,6 +563,9 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .cal-seclabel { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-faint); font-weight: 700; margin: 0 0 8px; }
   .cal-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
   .cal-item { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+  /* light only: Settings selected pills (Appearance / Language / Currency) in the same sage as the Add buttons (Anna Dec 12 2026) */
+  :root[data-theme="light"] #set-modal .set-seg button.on { background: #6B9E78; color: #FFFFFF; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) #set-modal .set-seg button.on { background: #6B9E78; color: #FFFFFF; } }
   /* light only: a repeating (monthly) bill stands out as a raised amber pill, like the Calendar tab (Anna Dec 12 2026); dark mode unchanged */
   :root[data-theme="light"] .cal-item.is-rep { background: #F3EAD9; border-color: #DDC290; box-shadow: 0 4px 12px rgba(120,95,50,.16), 0 1px 3px rgba(120,95,50,.10); }
   @media (prefers-color-scheme: light) { :root:not([data-theme]) .cal-item.is-rep { background: #F3EAD9; border-color: #DDC290; box-shadow: 0 4px 12px rgba(120,95,50,.16), 0 1px 3px rgba(120,95,50,.10); } }
@@ -1396,6 +1399,30 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     return totals;
   }
 
+  // Long WORK/OFF words (es TRABAJO, pt TRABALHO...) shrink to fit narrow weekend columns instead of being cut off (Dec 12 2026).
+  function fitCalChips() {
+    Array.prototype.forEach.call(document.querySelectorAll("#calGrid .cal-chip"), function (c) {
+      // full word = what is shown now, unless it is our own shortened form
+      var full = (c.dataset.short && c.textContent === c.dataset.short) ? c.dataset.full : c.textContent;
+      if (c.textContent !== full) c.textContent = full; c.removeAttribute("title"); delete c.dataset.short; c.dataset.full = full;
+      c.style.letterSpacing = ""; c.style.fontSize = ""; c.style.paddingLeft = c.style.paddingRight = "";
+      var box = c.parentElement; if (!box || !box.clientWidth || c.offsetWidth <= box.clientWidth) return;
+      c.style.letterSpacing = "0"; c.style.paddingLeft = c.style.paddingRight = "2px";
+      var fs = parseFloat(getComputedStyle(c).fontSize) || 9;
+      while (c.offsetWidth > box.clientWidth && fs > 6) { fs -= 0.5; c.style.fontSize = fs + "px"; }
+      // still too wide at the smallest readable size: shorten the word with a dot (TRABAJO -> TRAB.), full word as tooltip
+      var w = full, n = w.length;
+      while (c.offsetWidth > box.clientWidth && n > 3) { n--; c.textContent = w.slice(0, n) + "."; c.title = w; c.dataset.short = c.textContent; }
+    });
+  }
+  (function () { var _rc = renderCal; renderCal = function () { var r = _rc.apply(this, arguments); try { fitCalChips(); } catch (e) {} return r; };
+    var t; function later() { clearTimeout(t); t = setTimeout(function () { try { fitCalChips(); } catch (e) {} }, 60); }
+    window.addEventListener("resize", later);
+    // the grid is often drawn while the Calendar tab is hidden (zero width): refit when it becomes visible or changes size
+    document.addEventListener("DOMContentLoaded", function () { var g = document.getElementById("calGrid"); if (g && window.ResizeObserver) new ResizeObserver(later).observe(g); });
+    var g0 = document.getElementById("calGrid"); if (g0 && window.ResizeObserver) new ResizeObserver(later).observe(g0);
+    // the language layer can rewrite chip words after drawing: refit on text changes (we only write text when it differs, so this settles)
+    if (g0 && window.MutationObserver) new MutationObserver(later).observe(g0, { childList: true, characterData: true, subtree: true }); })();
   function renderCal() {
     if (!calView) {
       // In demo mode, open on the fully-populated sample month (June 2025) so the calendar
@@ -1437,7 +1464,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       // Weekends default to "off"; an explicit status the user set for the day always wins.
       var st = (explicit && explicit.status) ? explicit.status : ((dowi === 0 || dowi === 6) ? "off" : null);
       if (st) cell.className += " st-" + (st === "work" ? "work" : "off");
-      var chip = st ? ('<span class="cal-chip ' + (st === "work" ? "work" : "off") + '">' + (st === "work" ? "Work" : "Off") + '</span>') : "";
+      var chip = st ? ('<span class="cal-chip ' + (st === "work" ? "work" : "off") + '">' + esc(T(st === "work" ? "Work" : "Off")) + '</span>') : "";
       var list = calDayEntries(k);
       var inc = 0, exp = 0, hasBill = false, hasExpense = false;
       list.forEach(function (e) { if (e.type === "income") inc += +e.amount; else { exp += +e.amount; if (e.type === "bill") hasBill = true; else hasExpense = true; } });
