@@ -221,6 +221,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .net-hero .v.pos { color: var(--gain-num); } .net-hero .v.neg { color: var(--loss); }
   .net-hero .s { font-size: 13px; color: var(--ink-soft); }
   #netChart .bar.dim { opacity: .5; }
+  #netChart .bar.bar-bg { fill: var(--surface); }   /* lines stay behind the bars */
   #netChart .bar-hit { fill: transparent; cursor: pointer; }
   .avg-line { stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 6 5; }
   @media (min-width: 761px) { .avg-line { stroke-width: 1px; vector-effect: non-scaling-stroke; } }   /* thin 1px avg line on computers, both modes (Anna Dec 11) */
@@ -1102,7 +1103,9 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       var top = v >= 0 ? y(v) : zeroY, h = Math.abs(y(v) - zeroY);
       xTicks.push({ x: bx + w / 2, text: MON[i], sel: i === netSel });
       hitsSvg += '<rect class="bar-hit" data-nm="' + i + '" x="' + (padL + i * bw).toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '"/>';
-      return '<rect class="bar ' + (v >= 0 ? "gain" : "loss") + (netSel != null && i !== netSel ? " dim" : "") + '" x="' + bx.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="3"/>';
+      // solid backing so grid / avg lines never show through a dimmed bar (Anna Dec 11 2026)
+      return '<rect class="bar bar-bg" x="' + bx.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="3"/>' +
+        '<rect class="bar ' + (v >= 0 ? "gain" : "loss") + (netSel != null && i !== netSel ? " dim" : "") + '" x="' + bx.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="3"/>';
     }).join("");
     var grid = "", yTicks = [];
     for (var val = Math.ceil(min / nstep - 0.001) * nstep; val <= max + nstep * 0.001; val += nstep) { var gy = y(val); grid += '<line class="grid-line" x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '"/>'; yTicks.push({ y: gy, text: axisMoney(val) }); }
@@ -1117,7 +1120,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       var sv = vals[netSel], tx = padL + (netSel + 0.5) * bw, px = tx / W * 100;
       tipHtml = '<div class="c-tip' + (px < 14 ? " l" : px > 86 ? " r" : "") + '" style="left:' + px.toFixed(2) + '%"><span>' + MON[netSel] + '</span> <span class="' + (sv >= 0 ? "pos" : "neg") + '">' + signed(sv) + '</span></div>';
     }
-    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly net savings">' + grid + '<line class="zero-line" x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '"/>' + bars + avgSvg + hitsSvg + '</svg>' + axisHTML(W, H, padL, yTicks, xTicks) + over;
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly net savings">' + grid + '<line class="zero-line" x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '"/>' + avgSvg + bars + hitsSvg + '</svg>' + axisHTML(W, H, padL, yTicks, xTicks) + over;
     var tipRow = document.getElementById("netTip"); if (tipRow) tipRow.innerHTML = tipHtml;
     if (!host.__tap) { host.__tap = true; host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".bar-hit"); if (!t) return; netSel = +t.getAttribute("data-nm"); renderChart(); }); }
   }
