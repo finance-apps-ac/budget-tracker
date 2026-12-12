@@ -528,6 +528,13 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .cal-worktoggle { display: flex; gap: 8px; margin-bottom: 10px; }
   .cal-worktoggle button { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-weight: 700; font-size: 13px; color: var(--ink-soft); cursor: pointer; }
   .cal-worktoggle button.sel { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
+  /* light only: hovering "Day off" turns it soft lilac like the weekend headers (Anna Dec 12 2026); mouse only so it never sticks after a tap */
+  @media (hover: hover) {
+    :root[data-theme="light"] .cal-worktoggle button[data-work="off"]:hover { background: color-mix(in srgb, #8467A8 20%, #F4F2ED); border-color: color-mix(in srgb, #8467A8 30%, #E5E1D9); color: #8467A8; }
+  }
+  @media (hover: hover) and (prefers-color-scheme: light) {
+    :root:not([data-theme]) .cal-worktoggle button[data-work="off"]:hover { background: color-mix(in srgb, #8467A8 20%, #F4F2ED); border-color: color-mix(in srgb, #8467A8 30%, #E5E1D9); color: #8467A8; }
+  }
   .cal-shift { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; color: var(--ink); font-size: 13px; margin-bottom: 18px; }
   .cal-shift:focus { border-color: var(--accent); outline: none; }
   /* Shift pay (Dec 11 2026): what a logged work day earns, from the pay you set once. */
