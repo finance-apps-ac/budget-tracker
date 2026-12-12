@@ -1120,7 +1120,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       var sv = vals[netSel], tx = padL + (netSel + 0.5) * bw, px = tx / W * 100;
       tipHtml = '<div class="c-tip' + (px < 14 ? " l" : px > 86 ? " r" : "") + '" style="left:' + px.toFixed(2) + '%"><span>' + MON[netSel] + '</span> <span class="' + (sv >= 0 ? "pos" : "neg") + '">' + signed(sv) + '</span></div>';
     }
-    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly net savings">' + grid + '<line class="zero-line" x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '"/>' + avgSvg + bars + hitsSvg + '</svg>' + axisHTML(W, H, padL, yTicks, xTicks) + over;
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly net savings">' + grid + '<line class="zero-line" x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '"/>' + bars + avgSvg + hitsSvg + '</svg>' + axisHTML(W, H, padL, yTicks, xTicks) + over;
     var tipRow = document.getElementById("netTip"); if (tipRow) tipRow.innerHTML = tipHtml;
     if (!host.__tap) { host.__tap = true; host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".bar-hit"); if (!t) return; netSel = +t.getAttribute("data-nm"); renderChart(); }); }
   }
