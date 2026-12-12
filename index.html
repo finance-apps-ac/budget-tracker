@@ -648,6 +648,9 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .cal-seclabel { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-faint); font-weight: 700; margin: 0 0 8px; }
   .cal-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
   .cal-item { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+  /* light only: a repeating (monthly) bill stands out as a raised amber pill, like the Calendar tab (Anna Dec 12 2026); dark mode unchanged */
+  :root[data-theme="light"] .cal-item.is-rep { background: #F3EAD9; border-color: #DDC290; box-shadow: 0 4px 12px rgba(120,95,50,.16), 0 1px 3px rgba(120,95,50,.10); }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) .cal-item.is-rep { background: #F3EAD9; border-color: #DDC290; box-shadow: 0 4px 12px rgba(120,95,50,.16), 0 1px 3px rgba(120,95,50,.10); } }
   .cal-item .amt2 { font-family: var(--font-mono); font-weight: 700; font-size: 13.5px; }
   .cal-item .amt2.income { color: var(--gain); } .cal-item .amt2.expense { color: var(--loss); } .cal-item .amt2.bill { color: var(--amber); }
   /* "Monthly" strip: category budget amounts for the displayed month that live only in the grid
@@ -805,7 +808,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       <div class="sav" id="calSavBox"><span id="calSavLbl">Saved</span><b id="calSav">$0</b></div>
     </div>
     <div class="cal-paystrip" id="calPayStrip" hidden></div>
-    <section class="cal-year" id="calYear" aria-label="Year at a glance"></section>
+    <section class="cal-year" id="calYear" aria-label="Savings by month"></section>
     <p class="hint">Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.</p>
   </div><!-- /view-calendar -->
 
@@ -1731,7 +1734,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     var box = document.getElementById("calYear"); if (!box) return;
     var nets = yearNets(calView.y), mx = 0;
     nets.forEach(function (v) { if (v != null) mx = Math.max(mx, Math.abs(v)); });
-    box.innerHTML = '<h3>' + calView.y + ' at a glance</h3><p class="cy-sub">Darker = more saved. Red = spent more than you earned.</p><div class="cy-grid">' +
+    box.innerHTML = '<h3>' + calView.y + ' savings by month</h3><p class="cy-sub">Darker = more saved. Red = spent more than you earned.</p><div class="cy-grid">' +
       nets.map(function (v, i) {
         var a = (v == null || !mx || Math.abs(v) < 0.5) ? 0 : (0.14 + 0.86 * Math.abs(v) / mx);
         var cls = "cy-tile" + (v != null && v < 0 ? " neg" : "") + (v == null ? " none" : "") + (a > 0.55 ? " strong" : "") + (i === calView.m ? " sel" : "");
@@ -1939,7 +1942,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     var list = calDayEntries(calSel);
     if (!list.length) { box.innerHTML = '<div class="cal-empty">Nothing logged yet.</div>'; return; }
     box.innerHTML = list.map(function (e) {
-      return '<div class="cal-item"><div class="cal-edit" data-id="' + e.id + '" data-rep="' + (e.repeat ? 1 : 0) + '" title="Tap to edit">' +
+      return '<div class="cal-item' + (e.repeat ? ' is-rep' : '') + '"><div class="cal-edit" data-id="' + e.id + '" data-rep="' + (e.repeat ? 1 : 0) + '" title="Tap to edit">' +
         '<span class="amt2 ' + e.type + '">' + (e.type === "income" ? "+" : "−") + money(e.amount) + '</span>' +
         '<span class="note2">' + esc(e.note || "(no note)") + (e.repeat ? ' <span class="rep">↻ ' + esc(T("monthly")) + '</span>' : '') + '</span></div>' +
         '<button class="del2" data-id="' + e.id + '" data-rep="' + (e.repeat ? 1 : 0) + '" aria-label="Delete">✕</button></div>';
