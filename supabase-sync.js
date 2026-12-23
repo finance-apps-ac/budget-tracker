@@ -525,6 +525,7 @@
     var ok = document.getElementById("set-email-ok"); if (ok) ok.style.display = "none";
     var er = document.getElementById("set-email-err"); if (er) er.textContent = "";
     highlightTheme(themeMode());
+    try { if (window.__paySync) window.__paySync(); } catch (e) {}
     // Guest demo has no account: show only "Exit demo" + Appearance.
     var demo = !currentUser && isDemo();
     ["set-acct-sec", "set-av-sec", "set-sess-sec"].forEach(function (id) { var x = document.getElementById(id); if (x) x.style.display = demo ? "none" : ""; });
@@ -744,6 +745,7 @@
             '<div class="set-err" id="set-email-err"></div>' +
             '<div class="set-ok" id="set-email-ok">✓ Confirmation links sent. Check both inboxes to finish.</div>' +
           '</div>' +
+          (window.__payRow ? window.__payRow() : '') +
           '<div class="set-sec" id="set-app-sec"><div class="set-lbl">Appearance</div>' +
             '<div class="set-seg" id="set-seg"><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="system">Auto</button></div>' +
           '</div>' +
