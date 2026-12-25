@@ -42,6 +42,9 @@
   var PUSHED_KEY = "__sync_pushedrev_" + cfg.app;
   // The last version this device and the cloud AGREED on. With it we can tell what changed HERE and what
   // changed on the OTHER device, and keep both (Dec 24 2026: marked work days were lost). (NOT an app data key.)
+  var SENT_KEY = "__sync_sent_" + cfg.app;     // saves still waiting for an answer
+  var DEV_KEY = "__sync_dev_" + cfg.app;       // random name of this browser / phone
+  var KEEP_KEY = "__sync_keep_" + cfg.app;     // unsent entries parked while the demo is open
   var BASE_KEY = "__sync_base_" + cfg.app;
   var OWNER_KEY = "__sync_owner_" + cfg.app;   // which account the local data belongs to (isolation)
 
@@ -78,6 +81,7 @@
   // A genuine user edit (only counts once the app is live — boot-time seeding is ignored,
   // otherwise a freshly-loaded empty device would look "dirty" and overwrite the cloud).
   function onLocalEdit() {
+    shown = canon(gather());
     if (!ready) return;
     origSet(REV_KEY, String(getRev() + 1));   // durably mark "there are unsaved edits"
     updatePendingBadge();
@@ -134,16 +138,16 @@
         forcePush();                       // normal push (may not finish before iOS freezes us)…
         beaconFlush();                     // …so ALSO fire a keepalive beacon that survives teardown
       } else if (document.visibilityState === "visible" && ready) {
-        syncFromCloud();
+        wakeUp(); syncFromCloud();
       }
     });
     window.addEventListener("pagehide", function () { forcePush(); beaconFlush(); });
     window.addEventListener("blur",     function () { forcePush(); });   // switching tab/app on desktop
     // Also re-sync when returning from bfcache or focus
-    window.addEventListener("pageshow", function (e) { if (e.persisted && ready) syncFromCloud(); });
-    window.addEventListener("focus",    function () { if (ready) syncFromCloud(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted && ready) { wakeUp(); syncFromCloud(); } });
+    window.addEventListener("focus",    function () { if (ready) { wakeUp(); syncFromCloud(); } });
     // Two tabs share one storage: when the other tab saves, redraw here, so an old screen can't save over it.
-    window.addEventListener("storage", function (e) { if (ready && (e.key === null || KEYS.indexOf(e.key) >= 0)) rerender(); });
+    window.addEventListener("storage", function (e) { if ((ready || currentUser) && (e.key === null || KEYS.indexOf(e.key) >= 0)) rerender(); });
     // Safety net: while the page is open, flush any lingering unsaved edit every few seconds.
     setInterval(function () {
       if (ready && currentUser && document.visibilityState === "visible" && hasUnpushed()) push();
@@ -163,7 +167,7 @@
           "apikey": SUPABASE_KEY, "Authorization": "Bearer " + currentToken,
           "Content-Type": "application/json", "Prefer": "return=minimal"
         },
-        body: JSON.stringify({ data: gather() })
+        body: JSON.stringify({ data: stamp(gather()) })
       }).catch(function () {});
     } catch (e) {}
   }
@@ -194,7 +198,31 @@
     return o;
   }
   function getBase() { try { return JSON.parse(origGet(BASE_KEY)) || null; } catch (e) { return null; } }
-  function setBase(data) { try { origSet(BASE_KEY, JSON.stringify(norm(data))); } catch (e) { origRemove(BASE_KEY); } }
+  function setBase(data, marks) { var o = norm(data); o.__m = marks || []; try { origSet(BASE_KEY, JSON.stringify(o)); } catch (e) { origRemove(BASE_KEY); } }
+  function marksOf(data) { return data && Array.isArray(data.__m) ? data.__m : []; }
+
+  // Every save carries a small stamp (which device, which save). If the answer to a save gets lost on a bad connection,
+  // the stamp in the cloud tells us it DID arrive, so the same buy, sale or cash change is never counted twice.
+  function deviceId() { var d = origGet(DEV_KEY); if (!d) { d = rid(); try { origSet(DEV_KEY, d); } catch (e) {} } return d; }
+  function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function getSent() { try { var a = JSON.parse(origGet(SENT_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function setSent(a) { try { if (a.length) origSet(SENT_KEY, JSON.stringify(a)); else origRemove(SENT_KEY); } catch (e) { origRemove(SENT_KEY); } }
+  function stamp(sent) {                                                  // → what to send
+    var seen = getSeen() || "", list = getSent(), c = canon(sent), me = deviceId();
+    var hit = list.filter(function (x) { return x.s === seen && canon(x.d) === c; })[0];
+    if (!hit) { hit = { id: rid(), s: seen, d: sent }; setSent(list.concat([hit]).slice(-4)); }
+    var out = {}; Object.keys(sent).forEach(function (k) { out[k] = sent[k]; });
+    out.__m = marksOf(getBase()).filter(function (x) { return x[0] !== me; }).slice(-19).concat([[me, hit.id]]);
+    return out;
+  }
+  // A save can only land while the cloud is still the version it was made for, so older ones can be forgotten.
+  function dropSent(ts) { var l = getSent(), k = l.filter(function (x) { return x.s === String(ts); }); if (k.length !== l.length) setSent(k); }
+  function landed(marks) {                                                // our own save that arrived without us hearing back
+    var me = deviceId(), m = marks.filter(function (x) { return x[0] === me; })[0];
+    var hit = m && getSent().filter(function (x) { return x.id === m[1]; })[0];
+    return hit ? hit.d : null;
+  }
+
 
   // Write `data` into this device's storage without counting it as a user edit.
   function writeLocal(data) {
@@ -205,13 +233,13 @@
     });
     applyingRemote = false;
   }
-  function applyCloud(data, updatedAt) {
-    data = norm(data);
+  function applyCloud(raw, updatedAt) {
+    var data = norm(raw);
     // Replace every synced key: keys present in the cloud are written; keys the cloud no longer
     // has are removed, so a delete on one device propagates instead of lingering here.
     writeLocal(data);
-    setBase(data);
-    if (updatedAt) origSet(SEEN_KEY, String(updatedAt));   // we now mirror this exact cloud version
+    setBase(data, marksOf(raw));
+    if (updatedAt) { origSet(SEEN_KEY, String(updatedAt)); dropSent(updatedAt); }   // we now mirror this exact cloud version
     origSet(PUSHED_KEY, String(getRev()));                 // in sync with cloud → nothing left to push
     updatePendingBadge();
   }
@@ -283,7 +311,7 @@
   function clearLocal() {
     applyingRemote = true;
     KEYS.forEach(function (k) { origRemove(k); });
-    origRemove(SEEN_KEY); origRemove(REV_KEY); origRemove(PUSHED_KEY); origRemove(OWNER_KEY); origRemove(BASE_KEY);  // reset all sync markers for the next person
+    origRemove(SEEN_KEY); origRemove(REV_KEY); origRemove(PUSHED_KEY); origRemove(OWNER_KEY); origRemove(BASE_KEY); origRemove(SENT_KEY);  // reset all sync markers for the next person
     applyingRemote = false;
   }
 
@@ -310,8 +338,8 @@
   }
   function pushOnce(tries) {
     var revSent = getRev(), sent = gather(), seen = getSeen();
-    if (!seen) return pull().then(function (row) { return row ? takeAndRetry(row, tries) : insertFirst(sent, revSent); });
-    return withTimeout(sb.from("user_data").update({ data: sent }).eq("user_id", currentUser.id).eq("app", cfg.app).eq("updated_at", seen)
+    if (!seen || (!tries && getSent().length)) return pull().then(function (row) { return row ? takeAndRetry(row, tries) : insertFirst(sent, revSent); });   // an earlier save got no answer: look first
+    return withTimeout(sb.from("user_data").update({ data: stamp(sent) }).eq("user_id", currentUser.id).eq("app", cfg.app).eq("updated_at", seen)
       .select("updated_at").maybeSingle()).then(function (r) {
         if (!r || r.error) throw (r && r.error) || new Error("no answer");
         if (r.data && r.data.updated_at) return confirmed(sent, revSent, r.data.updated_at, r);
@@ -319,13 +347,15 @@
       });
   }
   function insertFirst(sent, revSent) {
-    return withTimeout(sb.from("user_data").insert({ user_id: currentUser.id, app: cfg.app, data: sent }).select("updated_at").maybeSingle()).then(function (r) {
+    return withTimeout(sb.from("user_data").insert({ user_id: currentUser.id, app: cfg.app, data: stamp(sent) }).select("updated_at").maybeSingle()).then(function (r) {
       if (!r || r.error || !r.data) throw (r && r.error) || new Error("not saved yet");
       return confirmed(sent, revSent, r.data.updated_at, r);
     });
   }
   function confirmed(sent, revSent, ts, r) {
-    setBase(sent); setSeen(ts);
+    if (getSeen() && String(getSeen()) >= String(ts)) return r;           // another tab already moved on
+    var me = deviceId(), hit = getSent().filter(function (x) { return canon(x.d) === canon(sent); })[0];
+    setBase(sent, marksOf(getBase()).filter(function (x) { return x[0] !== me; }).concat(hit ? [[me, hit.id]] : [])); setSeen(ts); dropSent(ts);
     if (getPushed() < revSent) origSet(PUSHED_KEY, String(revSent));    // confirmed in the cloud; edits made meanwhile stay pending
     updatePendingBadge();
     if (hasUnpushed()) schedulePush();
@@ -334,14 +364,15 @@
   }
   function takeAndRetry(row, tries) {
     if (tries >= 4) throw new Error("busy");
+    if (getSeen() && String(row.updated_at) < String(getSeen())) return pushOnce(tries + 1);   // another tab already took a newer version: this answer is old
     return mergeRow(row) ? pushOnce(tries + 1) : { data: { updated_at: row.updated_at } };
   }
   // Bring the cloud's version in and keep this device's own changes. → true when there is something to send.
   function mergeRow(row) {
-    var theirs = norm(row.data), mine = gather(), merged = mergeData(getBase(), mine, theirs);
+    var theirs = norm(row.data), mine = gather(), merged = mergeData(landed(marksOf(row.data)) || getBase(), mine, theirs);
     var send = canon(merged) !== canon(theirs), show = canon(merged) !== canon(mine);
     if (show) writeLocal(merged);
-    setBase(theirs); setSeen(row.updated_at);
+    setBase(theirs, marksOf(row.data)); setSeen(row.updated_at); dropSent(row.updated_at);
     if (send) { if (!hasUnpushed()) origSet(REV_KEY, String(getRev() + 1)); }
     else origSet(PUSHED_KEY, String(getRev()));
     updatePendingBadge();
@@ -386,7 +417,7 @@
     var cloudMoved = (seen == null) || (String(row.updated_at) > String(seen));
     if (!cloudMoved) {
       if (String(row.updated_at) === String(seen)) {
-        if (!base) { setBase(cloud); }                       // first run after the update: this IS the agreed version
+        if (!base) { setBase(cloud, marksOf(row.data)); }                       // first run after the update: this IS the agreed version
         // Content is the source of truth: the cloud hasn't moved but we differ → this device holds
         // changes the cloud never got (even if the edit counter missed them). Send them.
         if (canon(cloud) !== canon(gather())) return push();
@@ -398,8 +429,8 @@
     if (hasUnpushed() || (base && canon(base) !== canon(gather()))) {
       return mergeRow(row) ? push() : Promise.resolve();     // both sides changed → keep both
     }
-    if (canon(cloud) !== canon(gather())) { applyCloud(cloud, row.updated_at); rerender(); }   // another device changed things → take it
-    else { setBase(cloud); setSeen(row.updated_at); }        // already in sync → just record the marker
+    if (canon(cloud) !== canon(gather())) { applyCloud(row.data, row.updated_at); rerender(); }   // another device changed things → take it
+    else { setBase(cloud, marksOf(row.data)); setSeen(row.updated_at); dropSent(row.updated_at); }        // already in sync → just record the marker
     return Promise.resolve();
   }
 
@@ -433,9 +464,14 @@
     );
   }
 
+  // A page that slept (background tab, Back button) may still hold an older copy in memory: refresh it before the user edits.
+  var shown = canon(gather());
+  function wakeUp() { if (ready && shown !== canon(gather())) rerender(); }
+
   // Re-render the app in place with whatever is now in storage. No page reload —
   // reloads are unreliable on iOS Safari (it restores cached pages without re-running scripts).
   function rerender() {
+    shown = canon(gather());
     if (typeof window.__resyncApply === "function") { try { window.__resyncApply(); return; } catch (e) {} }
     location.reload();   // fallback if the app didn't expose the hook
   }
@@ -469,6 +505,7 @@
     var finish = function (row, note) {
       subscribeRealtime();
       ready = true;
+      wakeUp();                       // another tab may have saved while this one was still opening
       hideOverlay();
       showBadge(user.email);
       diag(note || "after login", row);
@@ -1251,6 +1288,10 @@
   function enterDemo(seed) {
     try {
       if (seed && window.DEMO_SEED) {
+        if (!isDemo() && getOwner()) {                       // unsent real entries wait safely until the demo is closed
+          var keep = {}; KEYS.concat([SEEN_KEY, REV_KEY, PUSHED_KEY, OWNER_KEY, BASE_KEY, SENT_KEY]).forEach(function (k) { var v = origGet(k); if (v !== null) keep[k] = v; });
+          origSet(KEEP_KEY, JSON.stringify(keep)); clearLocal();
+        }
         var S = window.DEMO_SEED;
         for (var k in S) if (Object.prototype.hasOwnProperty.call(S, k)) origSet(k, JSON.stringify(S[k]));
       }
@@ -1274,6 +1315,7 @@
     try {
       localStorage.removeItem("__demo_" + cfg.app);
       (cfg.keys || []).forEach(function (k) { origRemove(k); });   // clear the sample data so login is clean
+      var keep = JSON.parse(origGet(KEEP_KEY) || "null"); if (keep) { Object.keys(keep).forEach(function (k) { origSet(k, keep[k]); }); origRemove(KEEP_KEY); }
     } catch (e) {}
     location.reload();
   }
