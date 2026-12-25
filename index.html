@@ -610,10 +610,11 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   .cm-seg button[data-mark="work"].sel { background: color-mix(in srgb, var(--chip-work) 18%, transparent); color: var(--chip-work); }
   .cm-seg button[data-mark="off"].sel { background: color-mix(in srgb, var(--chip-off) 22%, transparent); color: var(--chip-off); }
   .cm-tip { flex: 1; min-width: 0; font-size: 12px; line-height: 1.25; color: var(--ink-soft); }
-  .cm-done { height: 40px; padding: 0 16px; border: none; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-family: var(--font-ui); font-size: 13px; font-weight: 800; cursor: pointer; }
-  :root[data-theme="light"] .cm-done { background: #D9F0E9; color: #3F9147; }
-  @media (prefers-color-scheme: light) { :root:not([data-theme]) .cm-done { background: #D9F0E9; color: #3F9147; } }
-  @media (max-width: 350px) { .cm-bar { gap: 7px; } .cm-seg button { padding: 0 9px; } .cm-done { padding: 0 11px; } .cm-tip { font-size: 11px; } }
+  .cm-done { display: flex; height: 40px; box-sizing: border-box; padding: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .cm-done span { display: flex; align-items: center; padding: 0 15px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+  :root[data-theme="light"] .cm-done span { background: #D9F0E9; color: #3F9147; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) .cm-done span { background: #D9F0E9; color: #3F9147; } }
+  @media (max-width: 350px) { .cm-bar { gap: 7px; } .cm-seg button { padding: 0 9px; } .cm-done span { padding: 0 9px; } .cm-tip { font-size: 11px; } }
   .cal-grid.marking .cal-cell { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 
   /* Day detail modal */
@@ -838,7 +839,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       <div class="cm-bar" id="cmBar" hidden>
         <div class="cm-seg"><button type="button" data-mark="work">Work</button><button type="button" data-mark="off">Off</button></div>
         <span class="cm-tip" id="cmTip"></span>
-        <button type="button" class="cm-done" id="cmDone">Done</button>
+        <button type="button" class="cm-done" id="cmDone"><span>Done</span></button>
       </div>
     </div>
     <div class="cal-dow" id="calDow"></div>

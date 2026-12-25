@@ -724,7 +724,7 @@ window.I18N_DICT = {
     "Days off": "Freie Tage",
     "Net income": "Nettoeinnahmen",
     "Work days": "Arbeitstage",
-    "Mark work days or days off": "Arbeitstage oder freie Tage markieren", "Tap the days you work": "Tippe auf deine Arbeitstage", "Tap your days off": "Tippe auf deine freien Tage", "Done": "Fertig",
+    "Mark work days or days off": "Arbeitstage oder freie Tage markieren", "Tap the days you work": "Tippe auf Arbeitstage", "Tap your days off": "Tippe auf freie Tage", "Done": "Fertig",
     "Net expenses": "Nettoausgaben",
     "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.": "Tippe auf einen Tag, um eine Schicht, einen freien Tag, eine Rechnung, eine einmalige Ausgabe oder eine Einnahme einzutragen. Rechnungen mit „Monatlich wiederholen“ erscheinen danach automatisch jeden Monat am selben Datum.",
     "Off": "Frei",
