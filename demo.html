@@ -1757,11 +1757,39 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     var w = calData.work[k] || { status: null, shift: "" };
     w.status = (effStatus(k) === markMode) ? null : markMode;
     if (!w.status && !w.shift) delete calData.work[k]; else calData.work[k] = w;
-    saveCal(); renderCal();
+    saveCal(); if (tapsDown()) tapRender = true; else renderCal();
   }
   document.getElementById("cmOpen").addEventListener("click", function () { setMark("work"); });
   document.getElementById("cmDone").addEventListener("click", function () { setMark(null); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-mark]"), function (b) { b.addEventListener("click", function () { setMark(b.getAttribute("data-mark")); }); });
+  // Quick taps: on a phone the click arrives late and is dropped when the grid was redrawn in between, so days
+  // were skipped. While marking, react when the finger lifts. Scrolling, long presses and the mouse work as before.
+  var taps = {}, tapRender = false;
+  function tapsDown() { return Object.keys(taps).length > 0; }
+  function fastTap(el, pick, run, always) {
+    el.addEventListener("touchstart", function (e) {
+      var live = {}, i, t;
+      for (i = 0; i < e.touches.length; i++) live[e.touches[i].identifier] = 1;
+      Object.keys(taps).forEach(function (id) { if (!live[id]) delete taps[id]; });
+      if (!markMode && !always) return;
+      for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; taps[t.identifier] = { x: t.clientX, y: t.clientY, at: Date.now(), v: pick(e.target) }; }
+    }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i], s = taps[t.identifier]; if (!s) continue; delete taps[t.identifier];
+        if ((!markMode && !always) || !s.v || !e.cancelable || Date.now() - s.at > 700 || Math.abs(t.clientX - s.x) > 12 || Math.abs(t.clientY - s.y) > 12) continue;
+        e.preventDefault(); run(s.v);
+      }
+      if (tapRender && !tapsDown()) { tapRender = false; renderCal(); }
+    }, { passive: false });
+    el.addEventListener("touchcancel", function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) delete taps[e.changedTouches[i].identifier];
+      if (tapRender && !tapsDown()) { tapRender = false; renderCal(); }
+    });
+  }
+  fastTap(document.getElementById("calGrid"), function (n) { var c = n.closest(".cal-cell[data-k]"); return c && c.getAttribute("data-k"); }, markDay);
+  fastTap(document.getElementById("cmBar"), function (n) { var b = n.closest("button"); return b && (b.getAttribute("data-mark") || "done"); }, function (v) { setMark(v === "done" ? null : v); });
+  fastTap(document.getElementById("cmOpen"), function () { return "work"; }, setMark, true);
 
   function openCalDay(k) {
     calSel = k; calType = "expense";

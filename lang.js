@@ -1675,13 +1675,13 @@ Object.assign(window.I18N_DICT.ja = window.I18N_DICT.ja || {}, {"Saved this year
 Object.assign(window.I18N_DICT.ko = window.I18N_DICT.ko || {}, {"Saved this year": "올해 저축액", "Net this year": "올해 순수익", "Saved in {0}": "{0}년 저축액", "Net in {0}": "{0}년 순수익", "avg {0} a month": "월평균 {0}", "{0} of {1} months positive": "{1}개월 중 {0}개월 흑자", "avg": "평균", "{0} at a glance": "{0}년 한눈에 보기", "Darker = more saved. Red = spent more than you earned.": "진할수록 더 많이 저축. 빨간색 = 번 것보다 더 쓴 달."});
 
 /* Dec 11 2026 calendar totals capsule */
-Object.assign(window.I18N_DICT.pt = window.I18N_DICT.pt || {}, {"In": "Entrou", "Out": "Saiu", "Saved": "Guardado", "Net": "Saldo"});
-Object.assign(window.I18N_DICT.ru = window.I18N_DICT.ru || {}, {"In": "Доход", "Out": "Расход", "Saved": "Сэкономлено", "Net": "Итог"});
-Object.assign(window.I18N_DICT.es = window.I18N_DICT.es || {}, {"In": "Entró", "Out": "Salió", "Saved": "Ahorrado", "Net": "Neto"});
-Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {"In": "Ein", "Out": "Aus", "Saved": "Gespart", "Net": "Netto"});
-Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {"In": "Entrées", "Out": "Sorties", "Saved": "Épargné", "Net": "Solde"});
-Object.assign(window.I18N_DICT.ja = window.I18N_DICT.ja || {}, {"In": "収入", "Out": "支出", "Saved": "貯蓄", "Net": "収支"});
-Object.assign(window.I18N_DICT.ko = window.I18N_DICT.ko || {}, {"In": "수입", "Out": "지출", "Saved": "저축", "Net": "순수익"});
+Object.assign(window.I18N_DICT.pt = window.I18N_DICT.pt || {}, {"In": "Entrou", "cap:Out": "Saiu", "Saved": "Guardado", "Net": "Saldo"});
+Object.assign(window.I18N_DICT.ru = window.I18N_DICT.ru || {}, {"In": "Доход", "cap:Out": "Расход", "Saved": "Сэкономлено", "Net": "Итог"});
+Object.assign(window.I18N_DICT.es = window.I18N_DICT.es || {}, {"In": "Entró", "cap:Out": "Salió", "Saved": "Ahorrado", "Net": "Neto"});
+Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {"In": "Ein", "cap:Out": "Aus", "Saved": "Gespart", "Net": "Netto"});
+Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {"In": "Entrées", "cap:Out": "Sorties", "Saved": "Épargné", "Net": "Solde"});
+Object.assign(window.I18N_DICT.ja = window.I18N_DICT.ja || {}, {"In": "収入", "cap:Out": "支出", "Saved": "貯蓄", "Net": "収支"});
+Object.assign(window.I18N_DICT.ko = window.I18N_DICT.ko || {}, {"In": "수입", "cap:Out": "지출", "Saved": "저축", "Net": "순수익"});
 
 /* Dec 11 2026 shift pay: "Your pay" setup, pay on each work day, Shift pay line under the month totals */
 Object.assign(window.I18N_DICT.pt = window.I18N_DICT.pt || {}, {"Your pay": "Seu pagamento", "Set it once. Every work day you log shows what it earned.": "Defina uma vez. Cada dia de trabalho registrado mostra quanto rendeu.", "You are paid": "Você recebe", "Per hour": "Por hora", "Per shift": "Por turno", "Usual shift": "Turno normal", "hours": "horas", "Hours": "Horas", "Before tax. A new rate counts from today on, so days you already worked keep their pay. Shift pay is not added to In: log your paycheck as income on payday.": "Antes de impostos. Um novo valor vale a partir de hoje, então os dias já trabalhados mantêm o pagamento. O pagamento por turno não entra em Entrou: lance seu salário como receita no dia do pagamento.", "See what this shift earns: set your pay": "Veja quanto este turno rende: defina seu pagamento", "/hour": "/hora", "1 shift": "1 turno", "{0} shifts": "{0} turnos", "Edit pay": "Editar", "Shift pay": "Pagamento por turno", "Set your pay once and see what every shift earns.": "Defina seu pagamento uma vez e veja quanto cada turno rende.", "Set pay": "Definir", "h": "h", "before tax": "antes de impostos", "per hour": "por hora", "per shift": "por turno"});
