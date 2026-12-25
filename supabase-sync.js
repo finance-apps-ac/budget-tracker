@@ -40,6 +40,9 @@
   // the cloud overwrite the edit. hasUnpushed() === REV > PUSHED. (NOT app data keys.)
   var REV_KEY = "__sync_rev_" + cfg.app;
   var PUSHED_KEY = "__sync_pushedrev_" + cfg.app;
+  // The last version this device and the cloud AGREED on. With it we can tell what changed HERE and what
+  // changed on the OTHER device, and keep both (Dec 24 2026: marked work days were lost). (NOT an app data key.)
+  var BASE_KEY = "__sync_base_" + cfg.app;
   var OWNER_KEY = "__sync_owner_" + cfg.app;   // which account the local data belongs to (isolation)
 
   var sb = null;
@@ -139,6 +142,8 @@
     // Also re-sync when returning from bfcache or focus
     window.addEventListener("pageshow", function (e) { if (e.persisted && ready) syncFromCloud(); });
     window.addEventListener("focus",    function () { if (ready) syncFromCloud(); });
+    // Two tabs share one storage: when the other tab saves, redraw here, so an old screen can't save over it.
+    window.addEventListener("storage", function (e) { if (ready && (e.key === null || KEYS.indexOf(e.key) >= 0)) rerender(); });
     // Safety net: while the page is open, flush any lingering unsaved edit every few seconds.
     setInterval(function () {
       if (ready && currentUser && document.visibilityState === "visible" && hasUnpushed()) push();
@@ -149,15 +154,16 @@
   // keepalive fetch — the normal supabase-js push does NOT set keepalive, so it can be cancelled
   // when the tab freezes. Best-effort: if it fails, the durable REV counter re-pushes on next load.
   function beaconFlush() {
-    if (!currentUser || !currentToken || !hasUnpushed()) return;
+    if (!currentUser || !currentToken || !hasUnpushed() || !getSeen()) return;
     try {
-      fetch(SUPABASE_URL + "/rest/v1/user_data?on_conflict=user_id,app", {
-        method: "POST", keepalive: true,
+      // Same rule as push(): only write if the cloud is still the version we last saw. Otherwise the next open merges.
+      fetch(SUPABASE_URL + "/rest/v1/user_data?user_id=eq." + currentUser.id + "&app=eq." + cfg.app + "&updated_at=eq." + encodeURIComponent(getSeen()), {
+        method: "PATCH", keepalive: true,
         headers: {
           "apikey": SUPABASE_KEY, "Authorization": "Bearer " + currentToken,
-          "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal"
+          "Content-Type": "application/json", "Prefer": "return=minimal"
         },
-        body: JSON.stringify({ user_id: currentUser.id, app: cfg.app, data: gather() })
+        body: JSON.stringify({ data: gather() })
       }).catch(function () {});
     } catch (e) {}
   }
@@ -181,49 +187,166 @@
   function getOwner() { return origGet(OWNER_KEY); }
   function setOwner(id) { if (id) origSet(OWNER_KEY, String(id)); }
 
-  function applyCloud(data, updatedAt) {
+  // A cloud value must be text; anything else (an old damaged row) is turned back into text.
+  function norm(data) {
+    var o = {};
+    KEYS.forEach(function (k) { var v = data ? data[k] : null; if (v !== null && v !== undefined) o[k] = typeof v === "string" ? v : JSON.stringify(v); });
+    return o;
+  }
+  function getBase() { try { return JSON.parse(origGet(BASE_KEY)) || null; } catch (e) { return null; } }
+  function setBase(data) { try { origSet(BASE_KEY, JSON.stringify(norm(data))); } catch (e) { origRemove(BASE_KEY); } }
+
+  // Write `data` into this device's storage without counting it as a user edit.
+  function writeLocal(data) {
     applyingRemote = true;
-    // Replace every synced key: keys present in the cloud are written; keys the cloud no longer
-    // has are removed, so a delete on one device propagates instead of lingering here.
     KEYS.forEach(function (k) {
-      if (data && Object.prototype.hasOwnProperty.call(data, k)) origSet(k, data[k]);
+      if (Object.prototype.hasOwnProperty.call(data, k)) { if (origGet(k) !== data[k]) origSet(k, data[k]); }
       else origRemove(k);
     });
+    applyingRemote = false;
+  }
+  function applyCloud(data, updatedAt) {
+    data = norm(data);
+    // Replace every synced key: keys present in the cloud are written; keys the cloud no longer
+    // has are removed, so a delete on one device propagates instead of lingering here.
+    writeLocal(data);
+    setBase(data);
     if (updatedAt) origSet(SEEN_KEY, String(updatedAt));   // we now mirror this exact cloud version
     origSet(PUSHED_KEY, String(getRev()));                 // in sync with cloud → nothing left to push
-    applyingRemote = false;
     updatePendingBadge();
+  }
+
+  // ---- Three-way merge: base = last agreed version, mine = this device, theirs = the cloud ----
+  // Only what changed on each side counts, item by item (one day, one entry, one amount). If both changed
+  // the very same thing, this device wins. Something deleted on one side but edited on the other is kept.
+  function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+  function same(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every(function (x, i) { return same(x, b[i]); });
+    if (isObj(a) && isObj(b)) { var ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(function (k) { return Object.prototype.hasOwnProperty.call(b, k) && same(a[k], b[k]); }); }
+    return false;
+  }
+  // Lists whose items have a unique id (entries, bills) or a unique name (categories) are merged item by item.
+  function listKey(lists) {
+    var found = null;
+    ["id", "name"].some(function (f) {
+      var ok = lists.every(function (l) { var seen = {}; return l.every(function (x) { if (!isObj(x) || typeof x[f] !== "string" || !x[f] || seen["$" + x[f]]) return false; seen["$" + x[f]] = 1; return true; }); });
+      if (ok) found = f; return ok;
+    });
+    return found;
+  }
+  function mergeList(b, m, t) {
+    var all = [b || [], m, t], f = (b || []).length + m.length + t.length ? listKey(all) : null;
+    if (f) {
+      var ix = all.map(function (l) { var o = {}; l.forEach(function (x) { o["$" + x[f]] = x; }); return o; });
+      var ids = function (l) { return l.map(function (x) { return "$" + x[f]; }); };
+      var mineOrder = ids(m).filter(function (k) { return k in ix[0]; }), baseOrder = ids(all[0]).filter(function (k) { return k in ix[1]; });
+      var first = b && same(mineOrder, baseOrder) ? ids(t).concat(ids(m)) : ids(m).concat(ids(t)), done = {}, out = [];
+      first.forEach(function (k) {
+        if (done[k]) return; done[k] = 1;
+        var r = merge3(ix[0][k], ix[1][k], ix[2][k]);
+        if (r !== undefined) out.push(r);
+      });
+      return out;
+    }
+    if (b && b.length === m.length && m.length === t.length) return m.map(function (x, i) { return merge3(b[i], x, t[i]); });   // the 12 months of a row
+    return m;
+  }
+  function merge3(b, m, t) {
+    if (same(m, t)) return m;
+    if (b !== undefined && same(b, m)) return t;      // only the other side changed it (or deleted it)
+    if (b !== undefined && same(b, t)) return m;      // only this device changed it (or deleted it)
+    if (m === undefined) return t;                    // deleted here, edited there → keep the edit
+    if (t === undefined) return m;
+    if (isObj(m) && isObj(t)) {
+      var bo = isObj(b) ? b : {}, out = {};
+      Object.keys(t).concat(Object.keys(m)).forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(out, k)) return;
+        var r = merge3(bo[k], m[k], t[k]); if (r !== undefined) out[k] = r;
+      });
+      return out;
+    }
+    if (Array.isArray(m) && Array.isArray(t)) return mergeList(Array.isArray(b) ? b : null, m, t);
+    return m;
+  }
+  function mergeData(base, mine, theirs) {
+    var out = {};
+    var parse = function (o, k) { try { return o && o[k] != null ? JSON.parse(o[k]) : undefined; } catch (e) { return undefined; } };
+    KEYS.forEach(function (k) {
+      if (mine[k] === theirs[k]) { if (mine[k] != null) out[k] = mine[k]; return; }
+      var m = parse(mine, k), t = parse(theirs, k), r = merge3(parse(base, k), m, t);
+      if (r === undefined) r = m !== undefined ? m : t;                 // never drop a whole key
+      if (r !== undefined) out[k] = same(r, t) ? theirs[k] : same(r, m) ? mine[k] : JSON.stringify(r);
+    });
+    return out;
   }
   function clearLocal() {
     applyingRemote = true;
     KEYS.forEach(function (k) { origRemove(k); });
-    origRemove(SEEN_KEY); origRemove(REV_KEY); origRemove(PUSHED_KEY); origRemove(OWNER_KEY);  // reset all sync markers for the next person
+    origRemove(SEEN_KEY); origRemove(REV_KEY); origRemove(PUSHED_KEY); origRemove(OWNER_KEY); origRemove(BASE_KEY);  // reset all sync markers for the next person
     applyingRemote = false;
   }
 
-  // pull() → { data, updated_at } or null
+  // pull() → { data, updated_at }, or null when this account really has no row yet.
+  // A FAILED read must never look like "no row": that made a phone waking up on a weak connection
+  // push its old copy over newer data (Dec 24 2026). So an error is thrown and nothing is sent.
   function pull() {
-    return sb.from("user_data").select("data,updated_at").eq("app", cfg.app).maybeSingle()
-      .then(function (res) { return res.data || null; });
+    return withTimeout(sb.from("user_data").select("data,updated_at").eq("app", cfg.app).maybeSingle())
+      .then(function (res) { if (!res || res.error) throw (res && res.error) || new Error("no answer"); return res.data || null; });
   }
-  // push() writes local state up. It records which REV it sent, so success marks exactly that rev
-  // as pushed (edits made DURING the request stay pending and push again).
+  function withTimeout(p) {
+    return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error("timeout")); }, 15000);
+      p.then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); no(e); }); });
+  }
+  // push() writes local state up, one request at a time. The write only goes through if the cloud is still
+  // the version this device last saw; if another device saved in between, we read, merge and try again.
+  var pushing = null;
   function push() {
     if (!currentUser) return Promise.resolve();
-    var revSent = getRev();
-    return sb.from("user_data").upsert(
-      { user_id: currentUser.id, app: cfg.app, data: gather() },
-      { onConflict: "user_id,app" }
-    ).select("updated_at").maybeSingle().then(function (r) {
-      if (r && !r.error) {
-        if (getPushed() < revSent) origSet(PUSHED_KEY, String(revSent));  // confirmed in the cloud
-        if (r.data && r.data.updated_at) setSeen(r.data.updated_at);
-        updatePendingBadge();
-      }
-      if (DEBUG) dbgShow("PUSHED rev" + revSent + " — " + (r && r.error ? "ERROR " + JSON.stringify(r.error) : "OK, seen=" + (r.data && r.data.updated_at)) +
-        " · " + new Date().toLocaleTimeString());
-      return r;
+    if (pushing) return pushing;
+    var end = function (r) { pushing = null; return r; };
+    pushing = pushOnce(0).then(end, function (e) { end(); dbgShow("PUSH failed, will retry: " + (e && e.message)); return { error: e }; });
+    return pushing;
+  }
+  function pushOnce(tries) {
+    var revSent = getRev(), sent = gather(), seen = getSeen();
+    if (!seen) return pull().then(function (row) { return row ? takeAndRetry(row, tries) : insertFirst(sent, revSent); });
+    return withTimeout(sb.from("user_data").update({ data: sent }).eq("user_id", currentUser.id).eq("app", cfg.app).eq("updated_at", seen)
+      .select("updated_at").maybeSingle()).then(function (r) {
+        if (!r || r.error) throw (r && r.error) || new Error("no answer");
+        if (r.data && r.data.updated_at) return confirmed(sent, revSent, r.data.updated_at, r);
+        return pull().then(function (row) { return row ? takeAndRetry(row, tries) : insertFirst(sent, revSent); });
+      });
+  }
+  function insertFirst(sent, revSent) {
+    return withTimeout(sb.from("user_data").insert({ user_id: currentUser.id, app: cfg.app, data: sent }).select("updated_at").maybeSingle()).then(function (r) {
+      if (!r || r.error || !r.data) throw (r && r.error) || new Error("not saved yet");
+      return confirmed(sent, revSent, r.data.updated_at, r);
     });
+  }
+  function confirmed(sent, revSent, ts, r) {
+    setBase(sent); setSeen(ts);
+    if (getPushed() < revSent) origSet(PUSHED_KEY, String(revSent));    // confirmed in the cloud; edits made meanwhile stay pending
+    updatePendingBadge();
+    if (hasUnpushed()) schedulePush();
+    if (DEBUG) dbgShow("PUSHED rev" + revSent + " OK, seen=" + ts + " · " + new Date().toLocaleTimeString());
+    return r;
+  }
+  function takeAndRetry(row, tries) {
+    if (tries >= 4) throw new Error("busy");
+    return mergeRow(row) ? pushOnce(tries + 1) : { data: { updated_at: row.updated_at } };
+  }
+  // Bring the cloud's version in and keep this device's own changes. → true when there is something to send.
+  function mergeRow(row) {
+    var theirs = norm(row.data), mine = gather(), merged = mergeData(getBase(), mine, theirs);
+    var send = canon(merged) !== canon(theirs), show = canon(merged) !== canon(mine);
+    if (show) writeLocal(merged);
+    setBase(theirs); setSeen(row.updated_at);
+    if (send) { if (!hasUnpushed()) origSet(REV_KEY, String(getRev() + 1)); }
+    else origSet(PUSHED_KEY, String(getRev()));
+    updatePendingBadge();
+    if (show) rerender();
+    return send;
   }
 
   // Normal editing path: a short debounce batches rapid keystrokes but still saves fast.
@@ -251,39 +374,32 @@
   // The single decision used on login, on returning to the app, and on every realtime event.
   // Compares the server's updated_at (via SEEN_KEY) — no device clocks.
   function reconcile(row) {
-    var local = gather();
+    if (pushing) return pushing.then(function () { return reconcile(row); });   // let the running save finish first
     if (!row) {
       // No cloud row yet. Seed it if this device actually holds data (or has pending edits).
       if (hasUnpushed() || KEYS.some(function (k) { return origGet(k) !== null; })) return push();
       return Promise.resolve();
     }
-    // Cloud is only "newer" if its server timestamp is STRICTLY GREATER than the one we mirror.
-    // Using !== here was a data-loss bug: an OUT-OF-ORDER echo of an EARLIER save (older timestamp,
-    // arriving late over realtime) looked "different" and got applied ON TOP of newer local edits,
-    // reverting cells that had just been typed. A strict > means an older/stale echo is never taken;
-    // instead we fall through to the "content is truth" branch and re-push the newer local state.
-    var seen = getSeen();
+    // Cloud is only "newer" if its server timestamp is STRICTLY GREATER than the one we mirror. An OUT-OF-ORDER
+    // echo of an EARLIER save (older timestamp, arriving late) is never taken over newer local edits.
+    var seen = getSeen(), cloud = norm(row.data), base = getBase();
     var cloudMoved = (seen == null) || (String(row.updated_at) > String(seen));
-    var differs = (canon(row.data) !== canon(local));
-
-    if (hasUnpushed()) {
-      // This device has edits not yet confirmed in the cloud — even across an iOS reload, thanks to
-      // the durable REV counter. They win: push them up instead of letting the cloud overwrite them.
-      return push();
+    if (!cloudMoved) {
+      if (String(row.updated_at) === String(seen)) {
+        if (!base) { setBase(cloud); }                       // first run after the update: this IS the agreed version
+        // Content is the source of truth: the cloud hasn't moved but we differ → this device holds
+        // changes the cloud never got (even if the edit counter missed them). Send them.
+        if (canon(cloud) !== canon(gather())) return push();
+        origSet(PUSHED_KEY, String(getRev())); updatePendingBadge();
+        return Promise.resolve();
+      }
+      return hasUnpushed() ? push() : Promise.resolve();
     }
-    if (differs && !cloudMoved) {
-      // Content is the source of truth: local differs from the cloud, but the cloud hasn't moved
-      // since we last synced → this device holds changes the cloud never got (an edit the rev
-      // counter missed, or one made under an older app version). Push them. This self-heals the
-      // "invisible edit" case where hasUnpushed() is stale.
-      return push();
+    if (hasUnpushed() || (base && canon(base) !== canon(gather()))) {
+      return mergeRow(row) ? push() : Promise.resolve();     // both sides changed → keep both
     }
-    if (differs && cloudMoved) {
-      applyCloud(row.data, row.updated_at);                 // another device changed things → take it
-      rerender();
-      return Promise.resolve();
-    }
-    setSeen(row.updated_at);                                // already in sync → just record the marker
+    if (canon(cloud) !== canon(gather())) { applyCloud(cloud, row.updated_at); rerender(); }   // another device changed things → take it
+    else { setBase(cloud); setSeen(row.updated_at); }        // already in sync → just record the marker
     return Promise.resolve();
   }
 
@@ -379,7 +495,12 @@
       setOwner(user.id);
       return reconcile(row).then(function () { finish(row); });
     }).catch(function (e) {
+      // Offline start: the app works, but nothing is sent until the cloud has been read and merged.
+      if (!getSeen() && !getBase()) setBase(gather());
+      if (!getOwner()) setOwner(user.id);
+      subscribeRealtime();
       ready = true; hideOverlay(); showBadge(user.email);
+      setTimeout(syncFromCloud, 2500);
       dbgShow("login pull FAILED: " + (e && e.message));
     });
   }
@@ -431,7 +552,7 @@
     // Flush any unsaved edit to the cloud and WAIT for it before wiping local + signing out —
     // otherwise a trade added seconds before logout (still in the 0.8s debounce) is lost forever.
     var finish = function () {
-      clearLocal();                   // don't leave one customer's data for the next
+      if (!hasUnpushed()) clearLocal();   // don't leave one customer's data for the next (an unsent edit stays, tagged with its owner)
       sb.auth.signOut().then(function () { location.reload(); });
     };
     if (hasUnpushed() || pushTimer) {
