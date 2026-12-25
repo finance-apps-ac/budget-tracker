@@ -601,7 +601,16 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   }
 
   /* Mark days: one row above the calendar; the button and the bar are the same height, so nothing jumps (Anna Dec 24 2026) */
-  .cal-mark { height: 40px; margin-bottom: 8px; }
+  .cal-head { margin-bottom: 8px; }
+  .cal-mark { height: 40px; flex: 1 0 100%; margin-top: 4px; }
+  @media (min-width: 740px) {                             /* wide screens: a normal-size button beside the year (Anna Dec 24 2026) */
+    .cal-head { margin-bottom: 16px; }
+    .cal-mark { flex: 0 0 auto; margin: 0 0 0 auto; }
+    .cal-head > .cal-nav { order: 1; }
+    .cm-open { width: auto; padding: 0 18px; white-space: nowrap; }
+    .cm-tip { white-space: nowrap; }
+  }
+  @media (min-width: 740px) and (max-width: 899px) { .cm-tip { display: none; } .cal-head { gap: 6px; } .cm-open { padding: 0 9px; font-size: 12px; } }
   .cm-open { width: 100%; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; color: var(--accent); font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer; }
   .cm-bar { height: 40px; display: flex; align-items: center; gap: 10px; }
   .cm-bar[hidden], .cm-open[hidden] { display: none; }
@@ -833,13 +842,13 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
           <div class="cal-dd-menu cal-dd-menu-right" id="calYrMenu" role="listbox"></div>
         </div>
       </div>
-    </div>
-    <div class="cal-mark" id="calMark">
-      <button type="button" class="cm-open" id="cmOpen">Mark work days or days off</button>
-      <div class="cm-bar" id="cmBar" hidden>
-        <div class="cm-seg"><button type="button" data-mark="work">Work</button><button type="button" data-mark="off">Off</button></div>
-        <span class="cm-tip" id="cmTip"></span>
-        <button type="button" class="cm-done" id="cmDone"><span>Done</span></button>
+      <div class="cal-mark" id="calMark">
+        <button type="button" class="cm-open" id="cmOpen">Mark work days or days off</button>
+        <div class="cm-bar" id="cmBar" hidden>
+          <div class="cm-seg"><button type="button" data-mark="work">Work</button><button type="button" data-mark="off">Off</button></div>
+          <span class="cm-tip" id="cmTip"></span>
+          <button type="button" class="cm-done" id="cmDone"><span>Done</span></button>
+        </div>
       </div>
     </div>
     <div class="cal-dow" id="calDow"></div>
