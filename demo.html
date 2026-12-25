@@ -519,6 +519,22 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     .cal-chip { font-size: 6.5px; padding: 1px 2px; letter-spacing: 0; }
   }
 
+  /* Mark days: one row above the calendar; the button and the bar are the same height, so nothing jumps (Anna Dec 24 2026) */
+  .cal-mark { height: 40px; margin-bottom: 8px; }
+  .cm-open { width: 100%; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; color: var(--accent); font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .cm-bar { height: 40px; display: flex; align-items: center; gap: 10px; }
+  .cm-bar[hidden], .cm-open[hidden] { display: none; }
+  .cm-seg { display: flex; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 3px; box-sizing: border-box; }
+  .cm-seg button { border: none; background: transparent; border-radius: 8px; padding: 0 15px; font-family: var(--font-ui); font-size: 13px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  .cm-seg button[data-mark="work"].sel { background: color-mix(in srgb, var(--chip-work) 18%, transparent); color: var(--chip-work); }
+  .cm-seg button[data-mark="off"].sel { background: color-mix(in srgb, var(--chip-off) 22%, transparent); color: var(--chip-off); }
+  .cm-tip { flex: 1; min-width: 0; font-size: 12px; line-height: 1.25; color: var(--ink-soft); }
+  .cm-done { height: 40px; padding: 0 16px; border: none; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-family: var(--font-ui); font-size: 13px; font-weight: 800; cursor: pointer; }
+  :root[data-theme="light"] .cm-done { background: #D9F0E9; color: #3F9147; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) .cm-done { background: #D9F0E9; color: #3F9147; } }
+  @media (max-width: 350px) { .cm-bar { gap: 7px; } .cm-seg button { padding: 0 9px; } .cm-done { padding: 0 11px; } .cm-tip { font-size: 11px; } }
+  .cal-grid.marking .cal-cell { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
   /* Day detail modal */
   .cal-modal { position: fixed; inset: 0; background: rgba(4,8,18,.62); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
   .cal-modal.open { display: flex; }
@@ -713,6 +729,14 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
           <button class="cal-dd-btn cal-yrbtn" id="calYrBtn" type="button" aria-haspopup="listbox"><span id="calYrLabel"></span><span class="cal-dd-chev">▾</span></button>
           <div class="cal-dd-menu cal-dd-menu-right" id="calYrMenu" role="listbox"></div>
         </div>
+      </div>
+    </div>
+    <div class="cal-mark" id="calMark">
+      <button type="button" class="cm-open" id="cmOpen">Mark work days or days off</button>
+      <div class="cm-bar" id="cmBar" hidden>
+        <div class="cm-seg"><button type="button" data-mark="work">Work</button><button type="button" data-mark="off">Off</button></div>
+        <span class="cm-tip" id="cmTip"></span>
+        <button type="button" class="cm-done" id="cmDone">Done</button>
       </div>
     </div>
     <div class="cal-dow" id="calDow"></div>
@@ -1498,7 +1522,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
       cell.innerHTML = '<div class="top">' + chip + '<span class="d">' + dd + '</span></div>' +
         (dots ? '<div class="cal-dots">' + dots + '</div>' : '') +
         '<div class="cal-amts">' + amts + '</div>';
-      cell.addEventListener("click", function () { openCalDay(this.getAttribute("data-k")); });
+      cell.addEventListener("click", function () { var kk = this.getAttribute("data-k"); if (markMode) markDay(kk); else openCalDay(kk); });
       grid.appendChild(cell);
     }
     // Month totals (Anna Dec 11 2026): In / Out / Saved use the same monthly numbers as the Budget tab and the
@@ -1708,6 +1732,27 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
     persist(); render();
   }
 
+  // ---------- Mark days (Anna Dec 24 2026): pick Work or Off once, then tap every day it applies to ----------
+  var markMode = null;
+  function setMark(m) {
+    markMode = m;
+    document.getElementById("cmOpen").hidden = !!m; document.getElementById("cmBar").hidden = !m;
+    document.getElementById("calGrid").classList.toggle("marking", !!m);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-mark]"), function (b) { var on = b.getAttribute("data-mark") === m; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    document.getElementById("cmTip").textContent = m ? T(m === "work" ? "Tap the days you work" : "Tap your days off") : "";
+  }
+  // Same rule as the buttons inside a day: tapping a day that already has the chosen status clears it.
+  // Notes, hours and entries of the day are never touched.
+  function markDay(k) {
+    var w = calData.work[k] || { status: null, shift: "" };
+    w.status = (effStatus(k) === markMode) ? null : markMode;
+    if (!w.status && !w.shift) delete calData.work[k]; else calData.work[k] = w;
+    saveCal(); renderCal();
+  }
+  document.getElementById("cmOpen").addEventListener("click", function () { setMark("work"); });
+  document.getElementById("cmDone").addEventListener("click", function () { setMark(null); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mark]"), function (b) { b.addEventListener("click", function () { setMark(b.getAttribute("data-mark")); }); });
+
   function openCalDay(k) {
     calSel = k; calType = "expense";
     document.getElementById("calDayTitle").textContent = dayTitle(k);
@@ -1886,6 +1931,7 @@ document.addEventListener("gesturechange", function (e) { e.preventDefault(); },
   // ---------- view toggle (Budget / Calendar) ----------
   var VKEY = "budget.view";
   function setView(v) {
+    if (v !== "calendar") setMark(null);
     var cal = v === "calendar";
     document.getElementById("view-budget").hidden = cal;
     document.getElementById("view-calendar").hidden = !cal;

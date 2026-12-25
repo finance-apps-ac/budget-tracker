@@ -97,6 +97,7 @@ window.I18N_DICT = {
     /* calendar */
     "Previous month": "Mês anterior", "Next month": "Próximo mês", "Today": "Hoje",
     "Days off": "Folgas", "Net income": "Receita líquida", "Work days": "Dias de trabalho", "Net expenses": "Despesa líquida",
+    "Mark work days or days off": "Marcar dias de trabalho ou folgas", "Tap the days you work": "Toque nos dias de trabalho", "Tap your days off": "Toque nas suas folgas", "Done": "Concluir",
     "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.":
       "Toque em qualquer dia para registrar um turno, folga, conta, despesa avulsa ou receita. Contas fixas aparecem nessa data todo mês automaticamente.",
     "Off": "Folga", "Work": "Trab.", "Tap to edit": "Toque para editar", "Nothing logged yet.": "Nada registrado ainda.", "(no note)": "(sem anotação)",
@@ -252,6 +253,7 @@ window.I18N_DICT = {
 
     "Previous month": "Предыдущий месяц", "Next month": "Следующий месяц", "Today": "Сегодня",
     "Days off": "Выходные", "Net income": "Чистый доход", "Work days": "Рабочие дни", "Net expenses": "Чистые расходы",
+    "Mark work days or days off": "Отметить рабочие дни или выходные", "Tap the days you work": "Нажмите на рабочие дни", "Tap your days off": "Нажмите на выходные", "Done": "Готово",
     "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.":
       "Нажмите на любой день, чтобы записать смену, выходной, счёт, разовый расход или доход. Постоянные счета автоматически появляются в эту дату каждый следующий месяц.",
     "Off": "Вых.", "Work": "Раб.", "Tap to edit": "Нажмите, чтобы изменить", "Nothing logged yet.": "Пока ничего не записано.", "(no note)": "(без заметки)",
@@ -463,6 +465,7 @@ window.I18N_DICT = {
     "Days off": "Días libres",
     "Net income": "Ingresos netos",
     "Work days": "Días de trabajo",
+    "Mark work days or days off": "Marcar días de trabajo o libres", "Tap the days you work": "Toca los días que trabajas", "Tap your days off": "Toca tus días libres", "Done": "Listo",
     "Net expenses": "Gastos netos",
     "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.": "Toca cualquier día para registrar un turno, un día libre, una factura, un gasto puntual o un ingreso. Las facturas marcadas como “Repetir cada mes” aparecen en esa fecha todos los meses siguientes automáticamente.",
     "Off": "Libre",
@@ -721,6 +724,7 @@ window.I18N_DICT = {
     "Days off": "Freie Tage",
     "Net income": "Nettoeinnahmen",
     "Work days": "Arbeitstage",
+    "Mark work days or days off": "Arbeitstage oder freie Tage markieren", "Tap the days you work": "Tippe auf deine Arbeitstage", "Tap your days off": "Tippe auf deine freien Tage", "Done": "Fertig",
     "Net expenses": "Nettoausgaben",
     "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.": "Tippe auf einen Tag, um eine Schicht, einen freien Tag, eine Rechnung, eine einmalige Ausgabe oder eine Einnahme einzutragen. Rechnungen mit „Monatlich wiederholen“ erscheinen danach automatisch jeden Monat am selben Datum.",
     "Off": "Frei",
@@ -981,6 +985,7 @@ window.I18N_DICT.ja = {
  "Days off": "休日",
  "Net income": "純収入",
  "Work days": "勤務日",
+ "Mark work days or days off": "勤務日や休日をまとめて設定", "Tap the days you work": "働く日をタップ", "Tap your days off": "休む日をタップ", "Done": "完了",
  "Net expenses": "純支出",
  "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.": "日付をタップすると、勤務シフト、休日、固定費、単発の支出、収入を記録できます。「毎月繰り返す」にした固定費は、翌月以降も同じ日付に自動で表示されます。",
  "Off": "休み",
@@ -1241,6 +1246,7 @@ window.I18N_DICT.ko = {
  "Days off": "휴무일",
  "Net income": "순수입",
  "Work days": "근무일",
+ "Mark work days or days off": "근무일이나 휴무일 한 번에 표시", "Tap the days you work": "일하는 날을 탭하세요", "Tap your days off": "쉬는 날을 탭하세요", "Done": "완료",
  "Net expenses": "순지출",
  "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.": "아무 날짜나 탭해서 근무, 휴무, 고정비, 일회성 지출 또는 수입을 기록하세요. “매월 반복”으로 표시한 고정비는 이후 매달 같은 날짜에 자동으로 표시돼요.",
  "Off": "휴무",
@@ -1501,6 +1507,7 @@ window.I18N_DICT.fr = {
  "Days off": "Jours de repos",
  "Net income": "Revenus nets",
  "Work days": "Jours travaillés",
+ "Mark work days or days off": "Marquer jours travaillés ou repos", "Tap the days you work": "Touchez vos jours travaillés", "Tap your days off": "Touchez vos jours de repos", "Done": "OK",
  "Net expenses": "Dépenses nettes",
  "Tap any day to log a work shift, day off, bill, one-time expense, or income. Bills you mark “Repeat monthly” appear on that date every following month automatically.": "Touchez un jour pour noter un service, un jour de repos, une facture, une dépense ponctuelle ou un revenu. Les factures marquées « Répéter chaque mois » apparaissent automatiquement à cette date tous les mois suivants.",
  "Off": "Repos",
